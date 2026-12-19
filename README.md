@@ -285,16 +285,96 @@ Pantau progres detail di [`docs/checklist.md`](./docs/checklist.md).
 | **Persiapan** | 2 minggu | Data bisnis, hardware, akun | ✅ Selesai |
 | **Fondasi Backend** | 2 minggu | Auth, DB, menu, meja, QR | ✅ Selesai |
 | **Order & Payment** | 2 minggu | QR order, POS, QRIS, antrian | ⏳ Planned |
-| **Stok, Shift & Sync** | 2 minggu | Resep, alert stok, shift, absensi, offline sync | ⏳ Planned |
-| **Client Apps & Go-Live** | 2 minggu | Web Customer, Dashboard, Android POS, UAT | ⏳ Planned |
+| **Stock & Shift** | 1 minggu | Stok, resep, jadwal, absensi | ⏳ Planned |
+| **Offline & Printer** | 1 minggu | Mode offline, sync, thermal | ⏳ Planned |
+| **Reports & Finance** | 1 minggu | Laporan, tutup kasir, export | ⏳ Planned |
+| **Testing & Deploy** | 1 minggu | UAT, deploy, training | ⏳ Planned |
+
+### MVP Scope
+- [x] Database schema (22 tabel)
+- [x] Seed data (22 meja, 4 user, 22 QR)
+- [x] Auth PIN + JWT
+- [ ] QR Order + QRIS
+- [ ] POS manual + antrian barista
+- [ ] Stok + resep + alert
+- [ ] Jadwal shift + absensi
+- [ ] Tutup kasir + selisih
+- [ ] Laporan omzet
+- [ ] Mode offline + sync
+- [ ] Printer thermal
+
+---
+
+## 📚 Dokumentasi
+
+| Dokumen | Lokasi | Deskripsi |
+|---|---|---|
+| PRD | [`docs/prd.md`](./docs/prd.md) | Product Requirements Document |
+| OpenAPI Spec | [`docs/openapi.yaml`](./docs/openapi.yaml) | Kontrak API lengkap |
+| Wireframes | [`docs/wireframes.md`](./docs/wireframes.md) | Wireframe halaman utama |
+| Issue List MVP | [`docs/issues-mvp.md`](./docs/issues-mvp.md) | 64 issue pengembangan |
+| Progress Checklist | [`docs/checklist.md`](./docs/checklist.md) | Checklist progres fitur & modul |
+| SOP Kasir | [`docs/sop/kasir.md`](./docs/sop/kasir.md) | Standar operasional kasir |
+| SOP Barista | [`docs/sop/barista.md`](./docs/sop/barista.md) | Standar operasional barista |
+| SOP Manager | [`docs/sop/manager.md`](./docs/sop/manager.md) | Standar operasional manager |
+
+---
+
+## 🔐 Environment Variables
+
+Setiap service memiliki `.env.example`:
+
+```env
+# backend-api/.env.example
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://cafe:cafe_pass@localhost:5433/cafe_db
+REDIS_URL=redis://localhost:6379
+JWT_SECRET=change-me
+MIDTRANS_SERVER_KEY=your-key
+```
+
+> ⚠️ **Jangan pernah commit file `.env` asli ke repository.**
+
+---
+
+## 🧪 Testing
+
+```bash
+# Backend
+cd backend-api && npm test
+
+# Web Customer
+cd web-customer && npm run lint && npm run build
+
+# Web Dashboard
+cd web-dashboard && npm run lint && npm run build
+
+# Android
+cd android-pos && ./gradlew lint test
+```
+
+---
+
+## 🤝 Kontribusi
+
+Repository ini bersifat **proprietary**. Kontribusi hanya diperbolehkan untuk pihak yang telah mendapat izin tertulis dari pemilik proyek.
+
+Untuk pelaporan bug atau usulan fitur internal, gunakan template issue yang tersedia di `.github/ISSUE_TEMPLATE/`.
 
 ---
 
 ## 🔒 License & Copyright
 
-**PROPRIETARY — ALL RIGHTS RESERVED.**
+**All Rights Reserved — Proprietary.**
 
-Seluruh kode sumber, skema database, dokumentasi, desain, dan aset di dalam repositori ini adalah milik eksklusif pemilik proyek (`kinzx`).
+Proyek ini adalah hak milik penuh pemilik repositori (**kinzx**). Dilarang keras mengubah, memodifikasi, menyalin, mendistribusikan ulang, atau menggunakan kode maupun aset dalam repositori ini oleh pihak lain tanpa izin tertulis dari pemilik proyek.
 
-- **Dilarang keras** menyalin, memodifikasi, menggabungkan, mempublikasikan, mendistribusikan, mensublisensikan, atau menggunakan bagian mana pun dari proyek ini oleh pihak lain tanpa izin tertulis dari pemilik.
-- Repositori ini bersifat **Private** dan tidak menerima perubahan dari pihak luar yang tidak berwenang.
+---
+
+<div align="center">
+
+  **Cafe All-in-One** · Built with ☕ and precision  
+  © 2024 kinzx. All rights reserved.
+
+</div>
