@@ -44,8 +44,8 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 
 ---
 
-## 3. Aplikasi Klien (Belum)
-- [ ] **Web Customer (`web-customer/`)** — Scan QR meja, daftar menu, cart, checkout, pembayaran QRIS/kasir, pantau status order
+## 3. Aplikasi Klien (Dalam Pengerjaan)
+- [x] **Web Customer (`web-customer/`)** — Scan QR meja (`/m/:token`), daftar menu & pencarian, cart + catatan item, checkout QRIS/kasir, pantau status order auto-refresh (`/m/:token/order/:orderId`)
 - [ ] **Web Dashboard (`web-dashboard/`)** — Login Owner/Manager, ringkasan omzet, manajemen menu & resep, stok & alert, jadwal shift, laporan
 - [ ] **Android POS (`android-pos/`)** — POS kasir manual, konfirmasi order QR, antrian barista, tutup kasir, printer thermal, mode offline + sync
 
