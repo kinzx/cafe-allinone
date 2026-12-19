@@ -1,0 +1,591 @@
+openapi: 3.0.3
+info:
+  title: Cafe All-in-One API
+  version: 1.0.0
+  description: API untuk web customer, Android POS, dan web dashboard
+servers:
+  - url: https://api.namadomain.com/v1
+    description: Production
+  - url: http://localhost:3000/v1
+    description: Local
+
+tags:
+  - name: Auth
+  - name: Customer
+  - name: POS
+  - name: Barista
+  - name: Menu
+  - name: Stock
+  - name: Shift
+  - name: Report
+  - name: Sync
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string, enum: [owner, manager, kasir, barista] }
+        phone: { type: string }
+        active: { type: boolean }
+
+    Menu:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number }
+        imageUrl: { type: string }
+        active: { type: boolean }
+
+    OrderItem:
+      type: object
+      properties:
+        menuId: { type: string, format: uuid }
+        qty: { type: integer }
+        price: { type: number }
+        note: { type: string }
+
+    Order:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tableId: { type: string, format: uuid }
+        source: { type: string, enum: [qr, kasir] }
+        customerName: { type: string }
+        status:
+          type: string
+          enum:
+            - draft
+            - menunggu_pembayaran
+            - dibayar
+            - antrian
+            - diproses
+            - siap
+            - selesai
+            - dibatalkan
+            - kedaluwarsa
+            - refund
+        subtotal: { type: number }
+        discount: { type: number }
+        tax: { type: number }
+        serviceCharge: { type: number }
+        total: { type: number }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time }
+
+    CreateOrderRequest:
+      type: object
+      required: [items]
+      properties:
+        customerName: { type: string }
+        customerPhone: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OrderItem' }
+        note: { type: string }
+
+    Shift:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        type: { type: string, enum: [pagi, malam] }
+        slotCount: { type: integer }
+        startTime: { type: string }
+        endTime: { type: string }
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login karyawan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, pin]
+              properties:
+                phone: { type: string }
+                pin: { type: string }
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '401':
+          description: PIN salah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Info user saat ini
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+
+  /m/{token}:
+    get:
+      tags: [Customer]
+      summary: Info meja + menu
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Info meja & menu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  table: { type: object }
+                  categories:
+                    type: array
+                    items: { $ref: '#/components/schemas/Menu' }
+        '404':
+          description: Meja tidak ditemukan
+
+  /m/{token}/orders:
+    post:
+      tags: [Customer]
+      summary: Buat order dari QR
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrderRequest' }
+      responses:
+        '201':
+          description: Order dibuat (status menunggu_pembayaran)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400':
+          description: Validasi gagal
+
+  /m/{token}/orders/{orderId}:
+    get:
+      tags: [Customer]
+      summary: Status order
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Status order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+
+  /m/{token}/orders/{orderId}/pay:
+    post:
+      tags: [Customer]
+      summary: Bayar QRIS online
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: QR QRIS
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  qrString: { type: string }
+                  expiresAt: { type: string, format: date-time }
+
+  /m/{token}/orders/{orderId}/cancel:
+    delete:
+      tags: [Customer]
+      summary: Batal order (jika belum bayar)
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Dibatalkan
+
+  /pos/tables:
+    get:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Status 22 meja
+      responses:
+        '200':
+          description: Daftar meja
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    number: { type: integer }
+                    status: { type: string }
+                    activeOrderId: { type: string }
+
+  /pos/orders:
+    post:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Order manual kasir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CreateOrderRequest'
+                - type: object
+                  properties:
+                    tableId: { type: string, format: uuid }
+                    paymentMethod:
+                      type: string
+                      enum: [cash, qris, debit, credit, ewallet]
+      responses:
+        '201':
+          description: Order dibuat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+
+  /pos/orders/pending-payment:
+    get:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Order menunggu pembayaran (QR bayar di kasir)
+      responses:
+        '200':
+          description: Daftar order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Order' }
+
+  /pos/orders/{orderId}/confirm-payment:
+    patch:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Konfirmasi pembayaran di kasir
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string }
+                amount: { type: number }
+      responses:
+        '200':
+          description: Order → dibayar, masuk antrian
+
+  /pos/orders/{orderId}/void:
+    patch:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Void / refund order
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Order di-void
+
+  /pos/cash-sessions/open:
+    post:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Buka shift kasir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [openingCash]
+              properties:
+                openingCash: { type: number }
+                shiftId: { type: string }
+      responses:
+        '201':
+          description: Shift dibuka
+
+  /pos/cash-sessions/{id}/close:
+    post:
+      tags: [POS]
+      security: [{ bearerAuth: [] }]
+      summary: Tutup shift kasir
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [closingCash]
+              properties:
+                closingCash: { type: number }
+      responses:
+        '200':
+          description: Selisih kas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expected: { type: number }
+                  actual: { type: number }
+                  diff: { type: number }
+
+  /barista/queue:
+    get:
+      tags: [Barista]
+      security: [{ bearerAuth: [] }]
+      summary: Antrian order (status antrian/diproses/siap)
+      responses:
+        '200':
+          description: Daftar order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Order' }
+
+  /barista/orders/{orderId}/status:
+    patch:
+      tags: [Barista]
+      security: [{ bearerAuth: [] }]
+      summary: Update status order
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [diproses, siap, selesai]
+      responses:
+        '200':
+          description: Status updated
+
+  /menus:
+    get:
+      tags: [Menu]
+      security: [{ bearerAuth: [] }]
+      summary: Daftar menu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Menu' }
+    post:
+      tags: [Menu]
+      security: [{ bearerAuth: [] }]
+      summary: Tambah menu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Menu' }
+      responses:
+        '201':
+          description: Created
+
+  /ingredients:
+    get:
+      tags: [Stock]
+      security: [{ bearerAuth: [] }]
+      summary: Daftar bahan baku
+      responses:
+        '200':
+          description: OK
+
+  /stock/alerts:
+    get:
+      tags: [Stock]
+      security: [{ bearerAuth: [] }]
+      summary: Bahan stok kritis
+      responses:
+        '200':
+          description: OK
+
+  /shifts:
+    get:
+      tags: [Shift]
+      security: [{ bearerAuth: [] }]
+      summary: Daftar shift
+      parameters:
+        - in: query
+          name: month
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Shift' }
+    post:
+      tags: [Shift]
+      security: [{ bearerAuth: [] }]
+      summary: Buat shift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Shift' }
+      responses:
+        '201':
+          description: Created
+
+  /attendance/clock-in:
+    post:
+      tags: [Shift]
+      security: [{ bearerAuth: [] }]
+      summary: Clock-in
+      responses:
+        '200':
+          description: OK
+
+  /attendance/clock-out:
+    post:
+      tags: [Shift]
+      security: [{ bearerAuth: [] }]
+      summary: Clock-out
+      responses:
+        '200':
+          description: OK
+
+  /reports/daily:
+    get:
+      tags: [Report]
+      security: [{ bearerAuth: [] }]
+      summary: Laporan harian
+      parameters:
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+
+  /reports/shift/{shiftId}:
+    get:
+      tags: [Report]
+      security: [{ bearerAuth: [] }]
+      summary: Laporan per shift
+      parameters:
+        - in: path
+          name: shiftId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+
+  /sync/batch:
+    post:
+      tags: [Sync]
+      security: [{ bearerAuth: [] }]
+      summary: Sync batch dari Android offline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deviceId: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      entity: { type: string }
+                      payload: { type: object }
+                      idempotencyKey: { type: string }
+      responses:
+        '200':
+          description: Synced

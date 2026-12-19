@@ -1,0 +1,92 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: cafe-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cafe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cafe_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-cafe_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cafe}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cafe-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ../backend-api
+    container_name: cafe-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ../backend-api/.env
+    ports:
+      - "3000:3000"
+    command: >
+      sh -c "npm run migrate && npm run start:prod"
+
+  web-customer:
+    build: ../web-customer
+    container_name: cafe-web-customer
+    restart: unless-stopped
+    depends_on:
+      - api
+    env_file:
+      - ../web-customer/.env
+    ports:
+      - "3001:3000"
+
+  web-dashboard:
+    build: ../web-dashboard
+    container_name: cafe-web-dashboard
+    restart: unless-stopped
+    depends_on:
+      - api
+    env_file:
+      - ../web-dashboard/.env
+    ports:
+      - "3002:80"
+
+  nginx:
+    image: nginx:alpine
+    container_name: cafe-nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web-customer
+      - web-dashboard
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./nginx/www:/var/www/certbot:ro
+
+volumes:
+  postgres_data:
+  redis_data:
