@@ -76,7 +76,9 @@ export interface QrisPaymentResponse {
   paymentId: string;
   gatewayRef: string;
   amount: number;
-  qrString: string;
+  mode?: 'midtrans' | 'simulation';
+  qrString: string | null;
+  qrCodeUrl?: string | null;
   expiresAt: string;
 }
 

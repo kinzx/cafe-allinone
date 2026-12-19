@@ -3,12 +3,18 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
 import { CreateOrderDto, CreatePosOrderDto } from './dto/create-order.dto';
-import { ConfirmPaymentDto, QrisWebhookDto } from './dto/payment.dto';
+import {
+  ConfirmPaymentDto,
+  MidtransWebhookDto,
+  QrisWebhookDto,
+} from './dto/payment.dto';
+import { MidtransService } from './midtrans.service';
 import {
   OrderEntity,
   OrderItemEntity,
@@ -74,6 +80,7 @@ export class OrdersService {
   constructor(
     private readonly db: DatabaseService,
     private readonly configService: ConfigService,
+    private readonly midtransService: MidtransService,
   ) {}
 
   private mapOrder(row: OrderRow, items?: OrderItemEntity[]): OrderEntity {
@@ -287,12 +294,18 @@ export class OrdersService {
       );
     }
 
-    const timeoutMinutes = this.configService.get<number>(
-      'ORDER_PAYMENT_TIMEOUT_MINUTES',
-      15,
+    const timeoutMinutes = Number(
+      this.configService.get<number>('ORDER_PAYMENT_TIMEOUT_MINUTES', 15),
     );
     const gatewayRef = `QRIS-${randomUUID().slice(0, 12).toUpperCase()}`;
-    const expiresAt = new Date(Date.now() + timeoutMinutes * 60 * 1000);
+
+    const charge = await this.midtransService.createQrisCharge({
+      gatewayRef,
+      amount: order.total,
+      timeoutMinutes,
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+    });
 
     const paymentRes = await this.db.query<PaymentRow>(
       `INSERT INTO payments (order_id, method, amount, status, gateway_ref)
@@ -306,8 +319,10 @@ export class OrdersService {
       paymentId: payment.id,
       gatewayRef: payment.gatewayRef,
       amount: payment.amount,
-      qrString: `000201010212CAFE-ALLINONE-${gatewayRef}`,
-      expiresAt: expiresAt.toISOString(),
+      mode: charge.mode,
+      qrString: charge.qrString,
+      qrCodeUrl: charge.qrCodeUrl,
+      expiresAt: charge.expiresAt,
     };
   }
 
@@ -527,6 +542,79 @@ export class OrdersService {
 
       return { status: 'paid', orderId: payment.order_id };
     });
+  }
+
+  async handleMidtransWebhook(dto: MidtransWebhookDto) {
+    const isValid = this.midtransService.verifyNotificationSignature(dto);
+    if (!isValid) {
+      throw new UnauthorizedException('Signature Midtrans tidak valid');
+    }
+
+    const txStatus = dto.transaction_status;
+
+    if (
+      txStatus === 'settlement' ||
+      (txStatus === 'capture' && dto.fraud_status !== 'challenge')
+    ) {
+      return this.handleQrisWebhook({
+        gatewayRef: dto.order_id,
+        status: 'paid',
+      });
+    }
+
+    if (txStatus === 'expire') {
+      return this.db.withTransaction(async (client) => {
+        const payRes = await client.query<PaymentRow>(
+          'SELECT * FROM payments WHERE gateway_ref = $1 FOR UPDATE',
+          [dto.order_id],
+        );
+        const payment = payRes.rows[0];
+        if (!payment) {
+          throw new NotFoundException('Pembayaran tidak ditemukan');
+        }
+        await client.query(
+          "UPDATE payments SET status = 'failed' WHERE id = $1",
+          [payment.id],
+        );
+        const orderRes = await client.query<OrderRow>(
+          `UPDATE orders
+           SET status = 'kedaluwarsa'
+           WHERE id = $1 AND status = 'menunggu_pembayaran'
+           RETURNING *`,
+          [payment.order_id],
+        );
+        const expiredOrder = orderRes.rows[0];
+        if (expiredOrder?.table_id) {
+          await client.query(
+            "UPDATE tables SET status = 'kosong' WHERE id = $1",
+            [expiredOrder.table_id],
+          );
+        }
+        return { status: 'expired', orderId: payment.order_id };
+      });
+    }
+
+    if (txStatus === 'cancel' || txStatus === 'deny') {
+      return this.handleQrisWebhook({
+        gatewayRef: dto.order_id,
+        status: 'failed',
+      });
+    }
+
+    if (txStatus === 'refund' || txStatus === 'partial_refund') {
+      const payRes = await this.db.query<PaymentRow>(
+        'SELECT * FROM payments WHERE gateway_ref = $1',
+        [dto.order_id],
+      );
+      const payment = payRes.rows[0];
+      if (!payment) {
+        throw new NotFoundException('Pembayaran tidak ditemukan');
+      }
+      await this.voidOrder(payment.order_id);
+      return { status: 'refund', orderId: payment.order_id };
+    }
+
+    return { status: txStatus, orderId: dto.order_id };
   }
 
   async findBaristaQueue(): Promise<OrderEntity[]> {

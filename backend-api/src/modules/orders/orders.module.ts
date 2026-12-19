@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CustomerOrdersController } from './customer-orders.controller';
+import { MidtransService } from './midtrans.service';
 import { OrdersService } from './orders.service';
 import { PaymentsWebhookController } from './payments-webhook.controller';
 import { PosOrdersController } from './pos-orders.controller';
@@ -10,7 +11,7 @@ import { PosOrdersController } from './pos-orders.controller';
     PosOrdersController,
     PaymentsWebhookController,
   ],
-  providers: [OrdersService],
-  exports: [OrdersService],
+  providers: [OrdersService, MidtransService],
+  exports: [OrdersService, MidtransService],
 })
 export class OrdersModule {}

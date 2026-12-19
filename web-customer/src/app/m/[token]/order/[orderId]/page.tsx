@@ -119,15 +119,19 @@ export default function OrderStatusPage({
     }
   }, [orderId]);
 
-  // Render QR code image when qris.qrString changes
+  // Render QR code image when qris changes (supports Midtrans qrCodeUrl or qrString)
   useEffect(() => {
-    if (!qris?.qrString) {
+    if (!qris) {
       setQrDataUrl(null);
       return;
     }
-    QRCode.toDataURL(qris.qrString, { width: 220, margin: 1 })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(null));
+    if (qris.qrString) {
+      QRCode.toDataURL(qris.qrString, { width: 220, margin: 1 })
+        .then(setQrDataUrl)
+        .catch(() => setQrDataUrl(qris.qrCodeUrl ?? null));
+      return;
+    }
+    setQrDataUrl(qris.qrCodeUrl ?? null);
   }, [qris]);
 
   // Initial load + auto-poll every 5 seconds while active
@@ -292,6 +296,7 @@ export default function OrderStatusPage({
                   </p>
                   <p className="text-[11px] text-espresso-500 mt-1">
                     Ref: <span className="font-mono">{qris.gatewayRef}</span>
+                    {qris.mode === 'simulation' ? ' · Mode Simulasi' : ' · Midtrans QRIS'}
                   </p>
                 </div>
               </div>

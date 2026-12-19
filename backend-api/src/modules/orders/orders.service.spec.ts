@@ -1,12 +1,17 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseService } from '../../database/database.service';
+import { MidtransService } from './midtrans.service';
 import { OrdersService } from './orders.service';
 
 describe('OrdersService', () => {
   let ordersService: OrdersService;
   let db: { query: jest.Mock; withTransaction: jest.Mock };
   let configService: { get: jest.Mock };
+  let midtransService: {
+    createQrisCharge: jest.Mock;
+    verifyNotificationSignature: jest.Mock;
+  };
 
   beforeEach(() => {
     db = {
@@ -16,9 +21,14 @@ describe('OrdersService', () => {
     configService = {
       get: jest.fn().mockReturnValue(15),
     };
+    midtransService = {
+      createQrisCharge: jest.fn(),
+      verifyNotificationSignature: jest.fn(),
+    };
     ordersService = new OrdersService(
       db as unknown as DatabaseService,
       configService as unknown as ConfigService,
+      midtransService as unknown as MidtransService,
     );
   });
 
