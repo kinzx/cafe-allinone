@@ -22,9 +22,12 @@ FROM tables t
 WHERE NOT EXISTS (SELECT 1 FROM qr_codes q WHERE q.table_id = t.id);
 
 -- User awal (PIN default: 123456 — WAJIB diganti!)
-INSERT INTO users (name, role, phone, pin_hash) VALUES
-('Owner',   'owner',   '081100000001', crypt('123456', gen_salt('bf'))),
-('Manager', 'manager', '081100000002', crypt('123456', gen_salt('bf'))),
-('Kasir 1', 'kasir',   '081100000003', crypt('123456', gen_salt('bf'))),
-('Barista 1','barista','081100000004', crypt('123456', gen_salt('bf')))
-ON CONFLICT (phone) DO NOTHING;
+INSERT INTO users (name, role, phone, pin_hash)
+SELECT v.name, v.role, v.phone, crypt('123456', gen_salt('bf'))
+FROM (VALUES
+  ('Owner',     'owner',   '081100000001'),
+  ('Manager',   'manager', '081100000002'),
+  ('Kasir 1',   'kasir',   '081100000003'),
+  ('Barista 1', 'barista', '081100000004')
+) AS v(name, role, phone)
+WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.phone = v.phone);
