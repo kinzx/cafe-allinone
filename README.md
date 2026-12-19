@@ -278,8 +278,6 @@ stateDiagram-v2
 
 ## 🗺️ Roadmap
 
-Pantau progres detail di [`docs/checklist.md`](./docs/checklist.md).
-
 | Fase | Durasi | Deliverable | Status |
 |---|---|---|---|
 | **Persiapan** | 2 minggu | Data bisnis, hardware, akun | ✅ Selesai |
