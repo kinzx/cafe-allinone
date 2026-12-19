@@ -1,0 +1,57 @@
+# Checklist Progress Proyek — Cafe All-in-One
+
+Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
+
+---
+
+## 1. Setup & Infrastruktur Proyek
+- [x] Pemisahan file spesifikasi & struktur folder (`docs/`, `backend-api/`, `web-customer/`, `web-dashboard/`, `android-pos/`, `shared/`, `infra/`, `.github/`)
+- [x] Inisialisasi repositori GitHub private (`kinzx/cafe-allinone`)
+- [x] Penambahan icon proyek (`assets/icon.jpeg`) dan `README.md` utama
+- [x] Setup database PostgreSQL lokal (`cafe_db`, port `5433`)
+- [x] Jalankan SQL migration `001`–`009` (`npm run migrate`)
+- [x] Jalankan seed data awal `010` (`npm run seed`)
+- [ ] Setup Redis lokal untuk cache/queue/WebSocket adapter
+- [ ] Uji Docker Compose & Nginx (`infra/docker-compose.yml`, `infra/nginx/nginx.conf`)
+
+---
+
+## 2. Backend API (`backend-api/` — NestJS + PostgreSQL)
+
+### Fondasi (Selesai)
+- [x] Kerangka NestJS (`/v1` prefix, `ValidationPipe`, CORS, `ConfigModule`)
+- [x] Database layer (`DatabaseModule`, `DatabaseService`, `migrate.ts`, `seed.ts`)
+- [x] Guards & Decorators (`JwtAuthGuard`, `RolesGuard`, `@Roles()`, `@CurrentUser()`)
+- [x] Module **Auth** (`POST /v1/auth/login` PIN + JWT, `GET /v1/auth/me`)
+- [x] Module **Users** (`GET/POST/PATCH /v1/users`)
+- [x] Module **Tables & QR** (`GET /v1/pos/tables`, `PATCH /v1/pos/tables/:id/status`, `POST /v1/pos/tables/:id/qr/regenerate`, `GET /v1/m/:token`)
+- [x] Module **Menus & Categories** (`GET/POST/PATCH /v1/menus`, `GET/POST /v1/menus/categories`)
+- [x] Verifikasi `npm run build`, `npm run lint`, dan `npm test` (4 suites, 7 unit tests)
+- [ ] Uji endpoint live dengan `npm run start:dev` (login user seed, QR menu, tables, menus)
+
+### Fitur Inti MVP (Belum)
+- [ ] Module **Orders & Payments** (`POST /v1/m/:token/orders`, `GET /v1/m/:token/orders/:orderId`, `POST .../pay`, `DELETE .../cancel`)
+- [ ] POS Orders & Konfirmasi Kasir (`POST /v1/pos/orders`, `GET /v1/pos/orders/pending-payment`, `PATCH .../confirm-payment`, `PATCH .../void`)
+- [ ] Integrasi Payment Gateway (Midtrans QRIS + webhook + auto-cancel timeout 15 menit)
+- [ ] Module **Barista Queue** (`GET /v1/barista/queue`, `PATCH /v1/barista/orders/:orderId/status`)
+- [ ] **WebSocket (`Socket.io`)** events (`order.created`, `order.status.changed`, `stock.low`, `shift.reminder`)
+- [ ] Module **Stock & Recipes** (`ingredients`, `recipes`, `stock_movements`, `/v1/ingredients`, `/v1/stock/alerts`, auto-deduct resep)
+- [ ] Module **Cash Sessions & Expenses** (`POST /v1/pos/cash-sessions/open`, `POST .../close`, selisih kas)
+- [ ] Module **Shifts & Attendance** (`GET/POST /v1/shifts`, `POST /v1/attendance/clock-in`, `POST /v1/attendance/clock-out`, pengingat shift)
+- [ ] Module **Reports** (`GET /v1/reports/daily`, `GET /v1/reports/shift/:shiftId`, export Excel/PDF)
+- [ ] Module **Sync & Audit Log** (`POST /v1/sync/batch`, pencatatan `audit_logs`)
+
+---
+
+## 3. Aplikasi Klien (Belum)
+- [ ] **Web Customer (`web-customer/`)** — Scan QR meja, daftar menu, cart, checkout, pembayaran QRIS/kasir, pantau status order
+- [ ] **Web Dashboard (`web-dashboard/`)** — Login Owner/Manager, ringkasan omzet, manajemen menu & resep, stok & alert, jadwal shift, laporan
+- [ ] **Android POS (`android-pos/`)** — POS kasir manual, konfirmasi order QR, antrian barista, tutup kasir, printer thermal, mode offline + sync
+
+---
+
+## 4. QA, Security & Go-Live (Belum)
+- [ ] Integration / E2E test backend terhadap PostgreSQL test
+- [ ] UAT alur SOP Kasir, Barista, dan Manager (`docs/sop/*.md`)
+- [ ] Ganti PIN default user seed (`123456`) sebelum production
+- [ ] Setup CI/CD GitHub Actions & backup database harian (`infra/backup.sh`)
