@@ -27,7 +27,7 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 - [x] Module **Tables & QR** (`GET /v1/pos/tables`, `PATCH /v1/pos/tables/:id/status`, `POST /v1/pos/tables/:id/qr/regenerate`, `GET /v1/m/:token`)
 - [x] Module **Menus & Categories** (`GET/POST/PATCH /v1/menus`, `GET/POST /v1/menus/categories`)
 - [x] Verifikasi `npm run build`, `npm run lint`, dan `npm test` (4 suites, 7 unit tests)
-- [ ] Uji endpoint live dengan `npm run start:dev` (login user seed, QR menu, tables, menus)
+- [x] Uji endpoint live dengan `npm run start:dev` (login user seed, QR menu, tables, menus)
 
 ### Fitur Inti MVP (Belum)
 - [ ] Module **Orders & Payments** (`POST /v1/m/:token/orders`, `GET /v1/m/:token/orders/:orderId`, `POST .../pay`, `DELETE .../cancel`)
