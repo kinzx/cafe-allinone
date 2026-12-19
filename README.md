@@ -282,7 +282,7 @@ stateDiagram-v2
 |---|---|---|---|
 | **Persiapan** | 2 minggu | Data bisnis, hardware, akun | ✅ Selesai |
 | **Fondasi Backend** | 2 minggu | Auth, DB, menu, meja, QR | ✅ Selesai |
-| **Order & Payment** | 2 minggu | QR order, POS, QRIS, antrian | ⏳ Planned |
+| **Order & Payment** | 2 minggu | QR order, POS, QRIS, antrian | 🟡 In Progress |
 | **Stock & Shift** | 1 minggu | Stok, resep, jadwal, absensi | ⏳ Planned |
 | **Offline & Printer** | 1 minggu | Mode offline, sync, thermal | ⏳ Planned |
 | **Reports & Finance** | 1 minggu | Laporan, tutup kasir, export | ⏳ Planned |
