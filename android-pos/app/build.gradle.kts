@@ -18,8 +18,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000/v1/\"")
-        buildConfigField("String", "WS_URL", "\"http://10.0.2.2:3000\"")
+        buildConfigField("String", "API_BASE_URL", "\"http://192.168.100.236:3000/v1/\"")
+        buildConfigField("String", "WS_URL", "\"http://192.168.100.236:3000\"")
         buildConfigField("String", "DEFAULT_DEVICE_ID", "\"pos-tablet-01\"")
     }
 
