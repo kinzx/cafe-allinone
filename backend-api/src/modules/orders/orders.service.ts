@@ -278,12 +278,87 @@ export class OrdersService {
        WHERE o.id = $1 AND o.table_id = $2`,
       [orderId, tableId],
     );
-    const row = res.rows[0];
+    let row = res.rows[0];
     if (!row) {
       throw new NotFoundException('Order tidak ditemukan');
     }
+
+    if (
+      row.status === 'menunggu_pembayaran' &&
+      this.midtransService.isConfigured()
+    ) {
+      await this.syncPendingMidtransPayment(row.id);
+      const refreshed = await this.db.query<OrderRow>(
+        `SELECT o.*, t.number AS table_number
+         FROM orders o
+         LEFT JOIN tables t ON t.id = o.table_id
+         WHERE o.id = $1 AND o.table_id = $2`,
+        [orderId, tableId],
+      );
+      if (refreshed.rows[0]) {
+        row = refreshed.rows[0];
+      }
+    }
+
     const itemsMap = await this.fetchItemsForOrders([row.id]);
     return this.mapOrder(row, itemsMap.get(row.id) ?? []);
+  }
+
+  private async syncPendingMidtransPayment(orderId: string): Promise<void> {
+    const payRes = await this.db.query<PaymentRow>(
+      `SELECT * FROM payments
+       WHERE order_id = $1 AND method = 'qris' AND status = 'pending' AND gateway_ref IS NOT NULL
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [orderId],
+    );
+    const pending = payRes.rows[0];
+    if (!pending?.gateway_ref) {
+      return;
+    }
+
+    const midtransStatus = await this.midtransService.getTransactionStatus(
+      pending.gateway_ref,
+    );
+    const txStatus = midtransStatus?.transaction_status;
+    if (!txStatus) {
+      return;
+    }
+
+    if (
+      txStatus === 'settlement' ||
+      (txStatus === 'capture' && midtransStatus.fraud_status !== 'challenge')
+    ) {
+      await this.handleQrisWebhook({
+        gatewayRef: pending.gateway_ref,
+        status: 'paid',
+      });
+    } else if (txStatus === 'expire') {
+      await this.db.withTransaction(async (client) => {
+        await client.query(
+          "UPDATE payments SET status = 'failed' WHERE id = $1",
+          [pending.id],
+        );
+        const expired = await client.query<OrderRow>(
+          `UPDATE orders
+           SET status = 'kedaluwarsa'
+           WHERE id = $1 AND status = 'menunggu_pembayaran'
+           RETURNING *`,
+          [orderId],
+        );
+        if (expired.rows[0]?.table_id) {
+          await client.query(
+            "UPDATE tables SET status = 'kosong' WHERE id = $1",
+            [expired.rows[0].table_id],
+          );
+        }
+      });
+    } else if (txStatus === 'cancel' || txStatus === 'deny') {
+      await this.handleQrisWebhook({
+        gatewayRef: pending.gateway_ref,
+        status: 'failed',
+      });
+    }
   }
 
   async initiateQrisPayment(token: string, orderId: string) {
@@ -320,6 +395,7 @@ export class OrdersService {
       gatewayRef: payment.gatewayRef,
       amount: payment.amount,
       mode: charge.mode,
+      isSandbox: charge.isSandbox,
       qrString: charge.qrString,
       qrCodeUrl: charge.qrCodeUrl,
       expiresAt: charge.expiresAt,

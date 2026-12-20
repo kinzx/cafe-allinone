@@ -86,6 +86,7 @@ export default function OrderStatusPage({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadOrder = useCallback(
@@ -296,8 +297,40 @@ export default function OrderStatusPage({
                   </p>
                   <p className="text-[11px] text-espresso-500 mt-1">
                     Ref: <span className="font-mono">{qris.gatewayRef}</span>
-                    {qris.mode === 'simulation' ? ' · Mode Simulasi' : ' · Midtrans QRIS'}
+                    {qris.mode === 'simulation'
+                      ? ' · Mode Simulasi'
+                      : qris.isSandbox
+                        ? ' · Midtrans Sandbox'
+                        : ' · Midtrans QRIS'}
                   </p>
+                  {qris.mode === 'midtrans' &&
+                    qris.isSandbox &&
+                    qris.qrCodeUrl && (
+                      <div className="mt-3 pt-3 border-t border-espresso-200/70 space-y-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!qris.qrCodeUrl) return;
+                            await navigator.clipboard.writeText(qris.qrCodeUrl);
+                            setCopiedUrl(true);
+                            setTimeout(() => setCopiedUrl(false), 2000);
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-amber-100 text-espresso-900 text-xs font-semibold hover:bg-amber-200 transition"
+                        >
+                          {copiedUrl
+                            ? '✓ QR Code URL Disalin!'
+                            : 'Salin QR Code URL (untuk Simulator Midtrans)'}
+                        </button>
+                        <a
+                          href="https://simulator.sandbox.midtrans.com/v2/qris/index"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block text-[11px] font-semibold text-espresso-700 underline"
+                        >
+                          Buka Midtrans QRIS Simulator ↗
+                        </a>
+                      </div>
+                    )}
                 </div>
               </div>
             ) : (

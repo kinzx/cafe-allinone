@@ -16,10 +16,18 @@ export interface MidtransQrisChargeInput {
 
 export interface MidtransQrisChargeResult {
   mode: 'midtrans' | 'simulation';
+  isSandbox: boolean;
   gatewayRef: string;
   qrString: string | null;
   qrCodeUrl: string | null;
   expiresAt: string;
+}
+
+export interface MidtransStatusResponse {
+  status_code: string;
+  order_id?: string;
+  transaction_status?: string;
+  fraud_status?: string;
 }
 
 interface MidtransAction {
@@ -62,10 +70,12 @@ export class MidtransService {
     return Boolean(key && key !== 'your-server-key');
   }
 
+  isProductionMode(): boolean {
+    return this.configService.get<string>('MIDTRANS_IS_PRODUCTION') === 'true';
+  }
+
   private getBaseUrl(): string {
-    const isProduction =
-      this.configService.get<string>('MIDTRANS_IS_PRODUCTION') === 'true';
-    return isProduction
+    return this.isProductionMode()
       ? 'https://api.midtrans.com'
       : 'https://api.sandbox.midtrans.com';
   }
@@ -83,6 +93,7 @@ export class MidtransService {
       );
       return {
         mode: 'simulation',
+        isSandbox: true,
         gatewayRef: input.gatewayRef,
         qrString: `000201010212CAFE-ALLINONE-${input.gatewayRef}`,
         qrCodeUrl: null,
@@ -143,11 +154,43 @@ export class MidtransService {
 
     return {
       mode: 'midtrans',
+      isSandbox: !this.isProductionMode(),
       gatewayRef: input.gatewayRef,
       qrString: data.qr_string ?? null,
       qrCodeUrl: qrAction?.url ?? null,
       expiresAt,
     };
+  }
+
+  async getTransactionStatus(
+    gatewayRef: string,
+  ): Promise<MidtransStatusResponse | null> {
+    if (!this.isConfigured()) {
+      return null;
+    }
+
+    const authHeader = `Basic ${Buffer.from(`${this.getServerKey()}:`).toString('base64')}`;
+    try {
+      const response = await fetch(
+        `${this.getBaseUrl()}/v2/${encodeURIComponent(gatewayRef)}/status`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: authHeader,
+          },
+        },
+      );
+      if (!response.ok) {
+        return null;
+      }
+      return (await response.json()) as MidtransStatusResponse;
+    } catch (err) {
+      this.logger.warn(
+        `Gagal cek status Midtrans untuk ${gatewayRef}: ${err instanceof Error ? err.message : 'unknown error'}`,
+      );
+      return null;
+    }
   }
 
   verifyNotificationSignature(payload: MidtransNotificationPayload): boolean {
