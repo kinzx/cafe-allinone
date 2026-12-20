@@ -27,6 +27,7 @@ export interface CafeTable {
   area: string | null;
   capacity: number;
   status: TableStatus;
+  isMeetingRoom: boolean;
   active: boolean;
   qrToken: string | null;
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -11,6 +12,7 @@ import {
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CreateTableDto, UpdateTableDto } from './dto/manage-table.dto';
 import { UpdateTableStatusDto } from './dto/update-table-status.dto';
 import { TablesService } from './tables.service';
 
@@ -27,6 +29,24 @@ export class TablesController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.tablesService.findById(id);
+  }
+
+  @Post()
+  @Roles('owner', 'manager')
+  create(@Body() dto: CreateTableDto) {
+    return this.tablesService.createTable(dto);
+  }
+
+  @Patch(':id')
+  @Roles('owner', 'manager')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTableDto) {
+    return this.tablesService.updateTable(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('owner', 'manager')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tablesService.removeTable(id);
   }
 
   @Patch(':id/status')

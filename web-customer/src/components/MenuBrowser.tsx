@@ -198,6 +198,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
             <div className="px-2.5 py-1.5 rounded-full liquid-pill text-zinc-900 text-xs font-bold">
               Meja {table.number}
               {table.area ? ` · ${table.area}` : ''}
+              {table.isMeetingRoom ? ' · Rapat' : ''}
             </div>
             {activeOrders.length > 0 && (
               <button

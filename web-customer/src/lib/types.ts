@@ -4,6 +4,7 @@ export interface TableInfo {
   area: string | null;
   capacity: number;
   status: string;
+  isMeetingRoom?: boolean;
 }
 
 export interface MenuItem {

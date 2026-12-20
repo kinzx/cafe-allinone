@@ -123,6 +123,28 @@ export const api = {
 
   // Tables & QR
   getTables: () => apiRequest<CafeTable[]>('/pos/tables'),
+  createTable: (payload: {
+    number: number;
+    area?: string;
+    capacity?: number;
+    isMeetingRoom?: boolean;
+  }) =>
+    apiRequest<CafeTable>('/pos/tables', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateTable: (
+    tableId: string,
+    payload: { area?: string; capacity?: number; isMeetingRoom?: boolean },
+  ) =>
+    apiRequest<CafeTable>(`/pos/tables/${tableId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  removeTable: (tableId: string) =>
+    apiRequest<{ id: string; removed: boolean }>(`/pos/tables/${tableId}`, {
+      method: 'DELETE',
+    }),
   updateTableStatus: (tableId: string, status: TableStatus) =>
     apiRequest<CafeTable>(`/pos/tables/${tableId}/status`, {
       method: 'PATCH',

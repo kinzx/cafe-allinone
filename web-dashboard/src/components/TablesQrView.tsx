@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  Briefcase,
   Download,
   ExternalLink,
   Loader2,
+  Plus,
   QrCode,
   RefreshCw,
+  Trash2,
   X,
 } from 'lucide-react';
 import { api, getCustomerWebUrl } from '../lib/api';
@@ -26,19 +29,31 @@ const TABLE_STATUS_STYLE: Record<TableStatus, string> = {
 export function TablesQrView({ role }: TablesQrViewProps) {
   const canManageStatus =
     role === 'owner' || role === 'manager' || role === 'kasir';
-  const canRegenerate = role === 'owner' || role === 'manager';
+  const canManageTables = role === 'owner' || role === 'manager';
 
   const [tables, setTables] = useState<CafeTable[]>([]);
+  const [filterMode, setFilterMode] = useState<'all' | 'meeting' | 'regular'>(
+    'all',
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeQrTable, setActiveQrTable] = useState<CafeTable | null>(null);
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
   const [regenerating, setRegenerating] = useState(false);
 
+  // Add table form
+  const [newNumber, setNewNumber] = useState('');
+  const [newArea, setNewArea] = useState('Indoor');
+  const [newCapacity, setNewCapacity] = useState('4');
+  const [newIsMeeting, setNewIsMeeting] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   const loadTables = useCallback(async () => {
     try {
       const data = await api.getTables();
       setTables(data);
+      const maxNum = data.reduce((max, t) => Math.max(max, t.number), 0);
+      setNewNumber(String(maxNum + 1));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat meja');
@@ -62,6 +77,56 @@ export function TablesQrView({ role }: TablesQrViewProps) {
       .catch(() => setQrImageUrl(null));
   }, [activeQrTable]);
 
+  const handleCreateTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(newNumber);
+    if (Number.isNaN(num) || num < 1) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.createTable({
+        number: num,
+        area: newArea.trim() || 'Indoor',
+        capacity: Number(newCapacity) || 4,
+        isMeetingRoom: newIsMeeting,
+      });
+      setNewIsMeeting(false);
+      await loadTables();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menambah meja');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleMeeting = async (table: CafeTable) => {
+    try {
+      await api.updateTable(table.id, {
+        isMeetingRoom: !table.isMeetingRoom,
+      });
+      await loadTables();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal mengubah status rapat meja',
+      );
+    }
+  };
+
+  const handleRemoveTable = async (table: CafeTable) => {
+    if (!window.confirm(`Hapus Meja ${table.number} dari daftar aktif?`)) {
+      return;
+    }
+    try {
+      await api.removeTable(table.id);
+      if (activeQrTable?.id === table.id) {
+        setActiveQrTable(null);
+      }
+      await loadTables();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menghapus meja');
+    }
+  };
+
   const handleStatusChange = async (tableId: string, status: TableStatus) => {
     try {
       await api.updateTableStatus(tableId, status);
@@ -84,10 +149,17 @@ export function TablesQrView({ role }: TablesQrViewProps) {
     }
   };
 
+  const meetingCount = tables.filter((t) => t.isMeetingRoom).length;
+  const filteredTables = tables.filter((t) => {
+    if (filterMode === 'meeting') return t.isMeetingRoom;
+    if (filterMode === 'regular') return !t.isMeetingRoom;
+    return true;
+  });
+
   if (loading) {
     return (
       <div className="py-16 flex items-center justify-center gap-2 text-zinc-600 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memuat 22
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memuat daftar
         meja...
       </div>
     );
@@ -97,11 +169,11 @@ export function TablesQrView({ role }: TablesQrViewProps) {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold tracking-tight text-zinc-950">
-          Manajemen 22 Meja &amp; QR Code
+          Manajemen Meja &amp; QR Code
         </h2>
         <p className="text-xs text-zinc-500 mt-0.5">
-          Klik tombol QR pada tiap meja untuk melihat, mengunduh, atau membuka
-          halaman order customer.
+          {tables.length} meja aktif ({meetingCount} bisa untuk rapat) · Tambah,
+          kurangi, atur ruang rapat, dan cetak QR meja.
         </p>
       </div>
 
@@ -111,23 +183,126 @@ export function TablesQrView({ role }: TablesQrViewProps) {
         </div>
       )}
 
+      {/* Add New Table Form (Owner/Manager) */}
+      {canManageTables && (
+        <form
+          onSubmit={handleCreateTable}
+          className="liquid-glass rounded-3xl p-5 space-y-3"
+        >
+          <h3 className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
+            <Plus className="w-4 h-4" /> Tambah Meja Baru
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+            <input
+              type="number"
+              required
+              min={1}
+              max={999}
+              value={newNumber}
+              onChange={(e) => setNewNumber(e.target.value)}
+              placeholder="Nomor Meja"
+              className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
+            />
+            <input
+              type="text"
+              value={newArea}
+              onChange={(e) => setNewArea(e.target.value)}
+              placeholder="Area (Indoor / Outdoor / VIP)"
+              className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
+            />
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={newCapacity}
+              onChange={(e) => setNewCapacity(e.target.value)}
+              placeholder="Kapasitas kursi"
+              className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
+            />
+            <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/70 border border-black/10 text-xs font-semibold text-zinc-900 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={newIsMeeting}
+                onChange={(e) => setNewIsMeeting(e.target.checked)}
+                className="w-4 h-4 accent-zinc-950 rounded"
+              />
+              Bisa untuk Rapat
+            </label>
+          </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
+          >
+            {saving ? 'Menyimpan...' : 'Tambah Meja & Buat QR'}
+          </button>
+        </form>
+      )}
+
+      {/* Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setFilterMode('all')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            filterMode === 'all'
+              ? 'liquid-glass-dark text-white'
+              : 'liquid-pill text-zinc-700 hover:bg-white'
+          }`}
+        >
+          Semua ({tables.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilterMode('meeting')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${
+            filterMode === 'meeting'
+              ? 'liquid-glass-dark text-white'
+              : 'liquid-pill text-zinc-700 hover:bg-white'
+          }`}
+        >
+          <Briefcase className="w-3.5 h-3.5" />
+          Bisa untuk Rapat ({meetingCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilterMode('regular')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            filterMode === 'regular'
+              ? 'liquid-glass-dark text-white'
+              : 'liquid-pill text-zinc-700 hover:bg-white'
+          }`}
+        >
+          Reguler ({tables.length - meetingCount})
+        </button>
+      </div>
+
+      {/* Table Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {tables.map((table) => (
+        {filteredTables.map((table) => (
           <div
             key={table.id}
             className="liquid-glass rounded-3xl p-4 space-y-3"
           >
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-bold text-base text-zinc-950">
-                  Meja {table.number}
-                </h3>
-                <p className="text-xs text-zinc-500">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h3 className="font-bold text-base text-zinc-950">
+                    Meja {table.number}
+                  </h3>
+                  {table.isMeetingRoom && (
+                    <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-white text-[10px] font-semibold flex items-center gap-1">
+                      <Briefcase className="w-2.5 h-2.5" />
+                      Rapat
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-zinc-500 mt-0.5">
                   {table.area || 'Umum'} · {table.capacity} kursi
                 </p>
               </div>
               <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${TABLE_STATUS_STYLE[table.status]}`}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize shrink-0 ${TABLE_STATUS_STYLE[table.status]}`}
               >
                 {table.status.replace('_', ' ')}
               </span>
@@ -158,6 +333,32 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                 QR
               </button>
             </div>
+
+            {canManageTables && (
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => handleToggleMeeting(table)}
+                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold transition flex items-center justify-center gap-1 ${
+                    table.isMeetingRoom
+                      ? 'bg-zinc-950 text-white'
+                      : 'liquid-pill text-zinc-700 hover:bg-white'
+                  }`}
+                >
+                  <Briefcase className="w-3 h-3" />
+                  {table.isMeetingRoom ? 'Bisa Rapat: Ya' : 'Bisa Rapat: Tidak'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveTable(table)}
+                  className="p-1.5 rounded-xl border border-black/15 text-zinc-600 hover:bg-zinc-950 hover:text-white transition"
+                  title={`Hapus Meja ${table.number}`}
+                  aria-label={`Hapus Meja ${table.number}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -180,7 +381,9 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                 QR Meja {activeQrTable.number}
               </h3>
               <p className="text-xs text-zinc-500">
-                {activeQrTable.area || 'Indoor'} · Scan untuk pesan
+                {activeQrTable.area || 'Indoor'} · {activeQrTable.capacity}{' '}
+                kursi
+                {activeQrTable.isMeetingRoom ? ' · Bisa untuk Rapat' : ''}
               </p>
             </div>
 
@@ -222,7 +425,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                 </a>
               )}
 
-              {canRegenerate && (
+              {canManageTables && (
                 <button
                   type="button"
                   disabled={regenerating}

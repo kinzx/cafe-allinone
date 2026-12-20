@@ -170,7 +170,7 @@ export default function App() {
     },
     { key: 'cash', label: 'Sesi Kasir', icon: Wallet, show: canUsePos },
     { key: 'menus', label: 'Menu & Harga', icon: UtensilsCrossed, show: true },
-    { key: 'tables', label: '22 Meja & QR', icon: QrCode, show: true },
+    { key: 'tables', label: 'Meja & QR', icon: QrCode, show: true },
     { key: 'stock', label: 'Stok & Resep', icon: Package, show: true },
     { key: 'shifts', label: 'Shift & Absen', icon: Calendar, show: true },
     {
