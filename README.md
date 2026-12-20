@@ -18,7 +18,7 @@
 
   <br />
 
-  Sistem operasional cafe terintegrasi untuk **22 meja** dan **7 karyawan** — mempercepat order, menjaga akurasi kas & stok, mengelola jadwal shift, dan memantau laporan secara real-time.
+  Sistem operasional cafe terintegrasi untuk mempercepat order, menjaga akurasi kas & stok, mengelola jadwal shift, dan memantau laporan secara real-time.
 
 </div>
 
@@ -359,14 +359,6 @@ cd android-pos && ./gradlew lint test
 Repository ini bersifat **proprietary**. Kontribusi hanya diperbolehkan untuk pihak yang telah mendapat izin tertulis dari pemilik proyek.
 
 Untuk pelaporan bug atau usulan fitur internal, gunakan template issue yang tersedia di `.github/ISSUE_TEMPLATE/`.
-
----
-
-## 🔒 License & Copyright
-
-**All Rights Reserved — Proprietary.**
-
-Proyek ini adalah hak milik penuh pemilik repositori (**kinzx**). Dilarang keras mengubah, memodifikasi, menyalin, mendistribusikan ulang, atau menggunakan kode maupun aset dalam repositori ini oleh pihak lain tanpa izin tertulis dari pemilik proyek.
 
 ---
 
