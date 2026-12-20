@@ -1,10 +1,17 @@
 import {
+  AttendanceRecord,
   CafeTable,
+  CashSession,
+  DailyReport,
+  Expense,
+  Ingredient,
   LoginResponse,
   MenuCategory,
   MenuItem,
   Order,
   PaymentMethod,
+  RecipeItem,
+  Shift,
   TableStatus,
   User,
   UserRole,
@@ -69,7 +76,8 @@ async function apiRequest<T>(
     throw new Error(msg);
   }
 
-  return (await res.json()) as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 export const api = {
@@ -81,7 +89,18 @@ export const api = {
     }),
   me: () => apiRequest<User>('/auth/me'),
 
-  // Barista & POS Orders
+  // POS & Barista Orders
+  createPosOrder: (payload: {
+    tableId?: string;
+    customerName?: string;
+    paymentMethod: PaymentMethod;
+    note?: string;
+    items: { menuId: string; qty: number; note?: string }[];
+  }) =>
+    apiRequest<Order>('/pos/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getBaristaQueue: () => apiRequest<Order[]>('/barista/queue'),
   updateBaristaOrderStatus: (
     orderId: string,
@@ -124,6 +143,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   getMenus: () => apiRequest<MenuItem[]>('/menus?includeInactive=true'),
+  getActiveMenus: () => apiRequest<MenuItem[]>('/menus'),
   createMenu: (payload: {
     categoryId?: string;
     name: string;
@@ -149,6 +169,99 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+
+  // Cash Sessions & Expenses
+  getCurrentCashSession: () =>
+    apiRequest<CashSession | null>('/pos/cash-sessions/current'),
+  openCashSession: (openingCash: number) =>
+    apiRequest<CashSession>('/pos/cash-sessions/open', {
+      method: 'POST',
+      body: JSON.stringify({ openingCash }),
+    }),
+  closeCashSession: (id: string, closingCash: number) =>
+    apiRequest<CashSession>(`/pos/cash-sessions/${id}/close`, {
+      method: 'POST',
+      body: JSON.stringify({ closingCash }),
+    }),
+  getExpenses: () => apiRequest<Expense[]>('/expenses'),
+  createExpense: (payload: { category: string; amount: number; note?: string }) =>
+    apiRequest<Expense>('/expenses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Stock & Recipes
+  getIngredients: () => apiRequest<Ingredient[]>('/ingredients'),
+  getStockAlerts: () => apiRequest<Ingredient[]>('/stock/alerts'),
+  createIngredient: (payload: {
+    name: string;
+    unit: string;
+    stock?: number;
+    minStock?: number;
+  }) =>
+    apiRequest<Ingredient>('/ingredients', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  recordStockMovement: (
+    ingredientId: string,
+    payload: {
+      type: 'in' | 'out' | 'waste' | 'opname' | 'adjust';
+      qty: number;
+      note?: string;
+    },
+  ) =>
+    apiRequest<Ingredient>(`/ingredients/${ingredientId}/movements`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getRecipesByMenu: (menuId: string) =>
+    apiRequest<RecipeItem[]>(`/recipes/${menuId}`),
+  upsertRecipe: (payload: {
+    menuId: string;
+    ingredientId: string;
+    qty: number;
+  }) =>
+    apiRequest<RecipeItem>('/recipes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Shifts & Attendance
+  getShifts: (month?: string) =>
+    apiRequest<Shift[]>(month ? `/shifts?month=${encodeURIComponent(month)}` : '/shifts'),
+  createShift: (payload: {
+    date: string;
+    type: 'pagi' | 'malam';
+    slotCount: number;
+    startTime: string;
+    endTime: string;
+  }) =>
+    apiRequest<Shift>('/shifts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  assignShiftUser: (shiftId: string, userId: string) =>
+    apiRequest<{ assigned: boolean }>(`/shifts/${shiftId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+  clockIn: (note?: string) =>
+    apiRequest<AttendanceRecord>('/attendance/clock-in', {
+      method: 'POST',
+      body: JSON.stringify({ ...(note ? { note } : {}) }),
+    }),
+  clockOut: (note?: string) =>
+    apiRequest<AttendanceRecord>('/attendance/clock-out', {
+      method: 'POST',
+      body: JSON.stringify({ ...(note ? { note } : {}) }),
+    }),
+
+  // Reports
+  getDailyReport: (date?: string) =>
+    apiRequest<DailyReport>(
+      date ? `/reports/daily?date=${encodeURIComponent(date)}` : '/reports/daily',
+    ),
 
   // Users
   getUsers: () => apiRequest<User[]>('/users'),

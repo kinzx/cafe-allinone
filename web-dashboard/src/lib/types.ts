@@ -87,3 +87,84 @@ export interface Order {
   paidAt: string | null;
   items?: OrderItem[];
 }
+
+export interface CashSession {
+  id: string;
+  userId: string | null;
+  shiftId: string | null;
+  openingCash: number;
+  closingCash: number;
+  expectedCash: number;
+  diff: number;
+  openedAt: string;
+  closedAt: string | null;
+  expected?: number;
+  actual?: number;
+}
+
+export interface Expense {
+  id: string;
+  category: string | null;
+  amount: number;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: string;
+  stock: number;
+  minStock: number;
+  isLow: boolean;
+  active: boolean;
+}
+
+export interface RecipeItem {
+  id: string;
+  menuId: string;
+  ingredientId: string;
+  ingredientName?: string;
+  unit?: string;
+  qty: number;
+}
+
+export interface ShiftAssignment {
+  userId: string;
+  name: string;
+  role: string;
+}
+
+export interface Shift {
+  id: string;
+  date: string;
+  type: 'pagi' | 'malam';
+  slotCount: number;
+  startTime: string;
+  endTime: string;
+  assignments: ShiftAssignment[];
+}
+
+export interface AttendanceRecord {
+  id: string;
+  userId: string;
+  shiftId: string | null;
+  clockIn: string | null;
+  clockOut: string | null;
+  lateMinutes: number;
+  overtimeMinutes: number;
+  note: string | null;
+}
+
+export interface DailyReport {
+  date: string;
+  transactions: number;
+  grossRevenue: number;
+  totalExpenses: number;
+  netRevenue: number;
+  cashDiffTotal: number;
+  closedSessions: number;
+  paymentsByMethod: { method: string; count: number; total: number }[];
+  topMenus: { menuId: string; name: string; qtySold: number; revenue: number }[];
+}

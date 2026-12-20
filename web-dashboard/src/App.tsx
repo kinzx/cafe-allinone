@@ -1,27 +1,72 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
+  Calendar,
   Coffee,
   LayoutGrid,
   Loader2,
   LogOut,
+  Package,
   QrCode,
+  ShoppingBag,
   Users,
   UtensilsCrossed,
+  Wallet,
 } from 'lucide-react';
+import { CashSessionView } from './components/CashSessionView';
 import { LiveOrdersView } from './components/LiveOrdersView';
 import { LoginView } from './components/LoginView';
 import { MenusView } from './components/MenusView';
+import { PosCashierView } from './components/PosCashierView';
+import { ReportsView } from './components/ReportsView';
+import { ShiftsAttendanceView } from './components/ShiftsAttendanceView';
+import { StockRecipesView } from './components/StockRecipesView';
 import { TablesQrView } from './components/TablesQrView';
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { User } from './lib/types';
 
-type TabKey = 'orders' | 'menus' | 'tables' | 'users';
+type TabKey =
+  | 'pos'
+  | 'orders'
+  | 'cash'
+  | 'menus'
+  | 'tables'
+  | 'stock'
+  | 'shifts'
+  | 'reports'
+  | 'users';
+
+function playOrderChime(): void {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {
+    // ignore autoplay restrictions before user gesture
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabKey>('orders');
+  const [activeTab, setActiveTab] = useState<TabKey>('pos');
+  const [liveBadgeCount, setLiveBadgeCount] = useState(0);
+  const prevBadgeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -31,7 +76,10 @@ export default function App() {
     }
     api
       .me()
-      .then(setUser)
+      .then((me) => {
+        setUser(me);
+        if (me.role === 'barista') setActiveTab('orders');
+      })
       .catch(() => {
         setStoredToken(null);
         setUser(null);
@@ -39,10 +87,47 @@ export default function App() {
       .finally(() => setCheckingAuth(false));
   }, []);
 
+  // Poll live order count for sidebar badge + notification chime
+  useEffect(() => {
+    if (!user) return;
+    const canSeePos =
+      user.role === 'owner' ||
+      user.role === 'manager' ||
+      user.role === 'kasir';
+
+    let mounted = true;
+    const poll = async () => {
+      try {
+        const [queue, pending] = await Promise.all([
+          api.getBaristaQueue(),
+          canSeePos ? api.getPendingPayments() : Promise.resolve([]),
+        ]);
+        if (!mounted) return;
+        const count = queue.length + pending.length;
+        if (prevBadgeRef.current !== null && count > prevBadgeRef.current) {
+          playOrderChime();
+        }
+        prevBadgeRef.current = count;
+        setLiveBadgeCount(count);
+      } catch {
+        // ignore transient polling errors
+      }
+    };
+
+    poll();
+    const timer = setInterval(poll, 5000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [user]);
+
   const handleLogout = () => {
     setStoredToken(null);
     setUser(null);
-    setActiveTab('orders');
+    prevBadgeRef.current = null;
+    setLiveBadgeCount(0);
+    setActiveTab('pos');
   };
 
   if (checkingAuth) {
@@ -55,21 +140,46 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginView onSuccess={setUser} />;
+    return (
+      <LoginView
+        onSuccess={(loggedUser) => {
+          setUser(loggedUser);
+          setActiveTab(loggedUser.role === 'barista' ? 'orders' : 'pos');
+        }}
+      />
+    );
   }
 
-  const canManageUsers = user.role === 'owner' || user.role === 'manager';
+  const isManagerOrOwner = user.role === 'owner' || user.role === 'manager';
+  const canUsePos = isManagerOrOwner || user.role === 'kasir';
 
   const navItems: {
     key: TabKey;
     label: string;
     icon: typeof LayoutGrid;
     show: boolean;
+    badge?: number;
   }[] = [
-    { key: 'orders', label: 'Antrian & Kasir', icon: LayoutGrid, show: true },
+    { key: 'pos', label: 'POS Kasir', icon: ShoppingBag, show: canUsePos },
+    {
+      key: 'orders',
+      label: 'Antrian & QR',
+      icon: LayoutGrid,
+      show: true,
+      badge: liveBadgeCount,
+    },
+    { key: 'cash', label: 'Sesi Kasir', icon: Wallet, show: canUsePos },
     { key: 'menus', label: 'Menu & Harga', icon: UtensilsCrossed, show: true },
     { key: 'tables', label: '22 Meja & QR', icon: QrCode, show: true },
-    { key: 'users', label: 'Karyawan', icon: Users, show: canManageUsers },
+    { key: 'stock', label: 'Stok & Resep', icon: Package, show: true },
+    { key: 'shifts', label: 'Shift & Absen', icon: Calendar, show: true },
+    {
+      key: 'reports',
+      label: 'Laporan',
+      icon: BarChart3,
+      show: isManagerOrOwner,
+    },
+    { key: 'users', label: 'Karyawan', icon: Users, show: isManagerOrOwner },
   ];
 
   return (
@@ -101,14 +211,27 @@ export default function App() {
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
                     isActive
                       ? 'bg-white text-zinc-950 shadow-sm'
                       : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {item.label}
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {item.label}
+                  </span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span
+                      className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                        isActive
+                          ? 'bg-zinc-950 text-white'
+                          : 'bg-white text-zinc-950'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -128,10 +251,17 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 p-5 md:p-8 max-w-6xl w-full mx-auto">
+        {activeTab === 'pos' && canUsePos && (
+          <PosCashierView cashierName={user.name} />
+        )}
         {activeTab === 'orders' && <LiveOrdersView role={user.role} />}
+        {activeTab === 'cash' && canUsePos && <CashSessionView />}
         {activeTab === 'menus' && <MenusView role={user.role} />}
         {activeTab === 'tables' && <TablesQrView role={user.role} />}
-        {activeTab === 'users' && canManageUsers && <UsersView />}
+        {activeTab === 'stock' && <StockRecipesView role={user.role} />}
+        {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
+        {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
+        {activeTab === 'users' && isManagerOrOwner && <UsersView />}
       </main>
     </div>
   );
