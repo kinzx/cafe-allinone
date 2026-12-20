@@ -269,6 +269,26 @@ export class OrdersService {
     });
   }
 
+  async listActiveQrOrders(token: string): Promise<OrderEntity[]> {
+    const tableId = await this.resolveTableIdByToken(token);
+    const res = await this.db.query<OrderRow>(
+      `SELECT o.*, t.number AS table_number
+       FROM orders o
+       LEFT JOIN tables t ON t.id = o.table_id
+       WHERE o.table_id = $1
+         AND o.status IN ('menunggu_pembayaran', 'dibayar', 'antrian', 'diproses', 'siap')
+       ORDER BY o.created_at DESC
+       LIMIT 10`,
+      [tableId],
+    );
+    const itemsMap = await this.fetchItemsForOrders(
+      res.rows.map((row) => row.id),
+    );
+    return res.rows.map((row) =>
+      this.mapOrder(row, itemsMap.get(row.id) ?? []),
+    );
+  }
+
   async getQrOrderStatus(token: string, orderId: string): Promise<OrderEntity> {
     const tableId = await this.resolveTableIdByToken(token);
     const res = await this.db.query<OrderRow>(

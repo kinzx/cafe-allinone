@@ -58,6 +58,12 @@ export function createQrOrder(
   });
 }
 
+export function fetchActiveTableOrders(
+  token: string,
+): Promise<OrderResponse[]> {
+  return request<OrderResponse[]>(`/m/${encodeURIComponent(token)}/orders`);
+}
+
 export function fetchOrderStatus(
   token: string,
   orderId: string,

@@ -1,11 +1,14 @@
 -- Kategori menu
-INSERT INTO menu_categories (name, sort) VALUES
-('Kopi', 1),
-('Non-Kopi', 2),
-('Makanan', 3),
-('Snack', 4),
-('Dessert', 5)
-ON CONFLICT DO NOTHING;
+INSERT INTO menu_categories (name, sort)
+SELECT v.name, v.sort
+FROM (VALUES
+  ('Kopi', 1),
+  ('Non-Kopi', 2),
+  ('Makanan', 3),
+  ('Snack', 4),
+  ('Dessert', 5)
+) AS v(name, sort)
+WHERE NOT EXISTS (SELECT 1 FROM menu_categories c WHERE c.name = v.name);
 
 -- 22 meja
 INSERT INTO tables (number, area, capacity)

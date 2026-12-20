@@ -19,6 +19,11 @@ export class CustomerOrdersController {
     return this.ordersService.createQrOrder(token, dto);
   }
 
+  @Get()
+  listActive(@Param('token') token: string) {
+    return this.ordersService.listActiveQrOrders(token);
+  }
+
   @Get(':orderId')
   findOne(
     @Param('token') token: string,

@@ -1,8 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ChevronRight,
+  Clock,
   Coffee,
   Minus,
   Plus,
@@ -10,10 +13,27 @@ import {
   ShoppingBag,
   UtensilsCrossed,
 } from 'lucide-react';
-import { createQrOrder, initiateQrisPayment } from '@/lib/api';
-import { formatRupiah } from '@/lib/format';
-import { CartItem, MenuItem, TableMenuResponse } from '@/lib/types';
+import {
+  createQrOrder,
+  fetchActiveTableOrders,
+  initiateQrisPayment,
+} from '@/lib/api';
+import { formatRupiah, shortOrderCode } from '@/lib/format';
+import {
+  CartItem,
+  MenuItem,
+  OrderResponse,
+  TableMenuResponse,
+} from '@/lib/types';
 import { CartSheet } from './CartSheet';
+
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  menunggu_pembayaran: 'Menunggu Bayar',
+  dibayar: 'Dibayar',
+  antrian: 'Masuk Antrian',
+  diproses: 'Sedang Dibuat',
+  siap: 'Siap Disajikan',
+};
 
 interface MenuBrowserProps {
   token: string;
@@ -26,6 +46,26 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<Record<string, CartItem>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [activeOrders, setActiveOrders] = useState<OrderResponse[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadActive = () => {
+      fetchActiveTableOrders(token)
+        .then((orders) => {
+          if (mounted) setActiveOrders(orders);
+        })
+        .catch(() => {
+          // ignore background refresh errors
+        });
+    };
+    loadActive();
+    const timer = setInterval(loadActive, 10000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [token]);
 
   const { table, categories } = initialData;
 
@@ -151,9 +191,24 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
             </div>
           </div>
 
-          <div className="px-3 py-1.5 rounded-full bg-amber-100 text-espresso-900 text-xs font-bold">
-            Meja {table.number}
-            {table.area ? ` · ${table.area}` : ''}
+          <div className="flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-full bg-amber-100 text-espresso-900 text-xs font-bold">
+              Meja {table.number}
+              {table.area ? ` · ${table.area}` : ''}
+            </div>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="relative p-2 rounded-xl bg-espresso-50 border border-espresso-200 text-espresso-900 hover:bg-espresso-100 transition"
+              aria-label="Buka keranjang"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              {totalQty > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-espresso-900 text-white text-[10px] font-bold flex items-center justify-center">
+                  {totalQty}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
@@ -203,6 +258,39 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
 
       {/* Menu List */}
       <main className="px-4 pt-4 space-y-6">
+        {/* Active Orders Shortcut Banner */}
+        {activeOrders.length > 0 && (
+          <section className="space-y-2">
+            <p className="text-xs font-bold text-espresso-700 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-amber-700" />
+              Pesanan Aktif Anda ({activeOrders.length})
+            </p>
+            <div className="space-y-2">
+              {activeOrders.map((order) => (
+                <Link
+                  key={order.id}
+                  href={`/m/${encodeURIComponent(token)}/order/${encodeURIComponent(order.id)}`}
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100/70 transition"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-espresso-900">
+                        Order {shortOrderCode(order.id)}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-espresso-900 text-amber-200 text-[10px] font-semibold">
+                        {ORDER_STATUS_LABEL[order.status] ?? order.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-espresso-600 mt-0.5 truncate">
+                      {formatRupiah(order.total)} · Klik untuk pantau status
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-espresso-700 shrink-0" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         {filteredCategories.length === 0 ? (
           <div className="bg-white rounded-3xl border border-espresso-100 p-10 text-center">
             <UtensilsCrossed className="w-10 h-10 text-espresso-200 mx-auto mb-3" />
