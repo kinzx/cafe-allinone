@@ -90,23 +90,23 @@ flowchart TB
 - Timeout otomatis untuk order belum bayar
 
 ### 📱 Android POS (Kasir & Barista)
-- POS manual + assign meja (22 meja)
+- POS manual + assign meja (dinamis / takeaway)
 - Layar pembayaran tertunda untuk order QR
 - Antrian barista: `antrian → diproses → siap → selesai`
-- Cetak struk thermal (Bluetooth / USB)
+- Cetak struk thermal (Bluetooth ESC/POS 58mm)
 - Buka / tutup shift + selisih kas
-- **Mode offline** + sinkronisasi otomatis
+- **Mode offline** (Room SQLite + WorkManager) + sinkronisasi otomatis
 
-### 📊 Web Dashboard (Owner & Manager)
-- Manajemen menu, kategori, harga, resep
-- Manajemen meja + generate QR
+### 📊 Web Dashboard & Web POS (Owner, Manager, Kasir & Barista)
+- **Web POS Kasir** (order manual, hitung kembalian, cetak struk thermal 58mm)
+- Antrian barista live + konfirmasi pembayaran QR di kasir (badge & suara notifikasi)
+- Manajemen menu, kategori, harga, dan resep auto-deduct
+- **Manajemen Meja & QR Code** (tambah/hapus meja, atur status **bisa untuk rapat**, cetak/unduh PNG QR)
 - Manajemen karyawan & role
-- Kalender jadwal shift pagi/malam (slot 1–2)
-- Absensi & pengingat shift
-- Stok bahan baku + alert stok minimum
-- Laporan omzet harian & per shift
-- Export Excel / PDF
-- Audit log
+- Kalender jadwal shift pagi/malam (slot 1–4) & absensi clock-in/clock-out
+- Stok bahan baku, mutasi (masuk/waste/opname) + alert stok minimum
+- Sesi kasir (buka/tutup shift & selisih kas) + pencatatan pengeluaran
+- Laporan omzet harian, top 5 menu & export CSV
 
 ### 🔐 Backend API
 - REST + WebSocket (NestJS + PostgreSQL)
@@ -282,24 +282,24 @@ stateDiagram-v2
 |---|---|---|---|
 | **Persiapan** | 2 minggu | Data bisnis, hardware, akun | ✅ Selesai |
 | **Fondasi Backend** | 2 minggu | Auth, DB, menu, meja, QR | ✅ Selesai |
-| **Order & Payment** | 2 minggu | QR order, POS, QRIS, antrian | 🟡 In Progress |
-| **Stock & Shift** | 1 minggu | Stok, resep, jadwal, absensi | ⏳ Planned |
-| **Offline & Printer** | 1 minggu | Mode offline, sync, thermal | ⏳ Planned |
-| **Reports & Finance** | 1 minggu | Laporan, tutup kasir, export | ⏳ Planned |
-| **Testing & Deploy** | 1 minggu | UAT, deploy, training | ⏳ Planned |
+| **Order & Payment** | 2 minggu | QR order, POS, Midtrans QRIS, antrian | ✅ Selesai |
+| **Stock & Shift** | 1 minggu | Stok, resep auto-deduct, jadwal, absensi | ✅ Selesai |
+| **Offline & Printer** | 1 minggu | Mode offline Room/sync, cetak thermal 58mm | ✅ Selesai |
+| **Reports & Finance** | 1 minggu | Laporan harian, tutup kasir, export CSV | ✅ Selesai |
+| **Testing & Deploy** | 1 minggu | UAT, deploy production, training | 🟡 In Progress |
 
 ### MVP Scope
-- [x] Database schema (22 tabel)
-- [x] Seed data (22 meja, 4 user, 22 QR)
-- [x] Auth PIN + JWT
-- [ ] QR Order + QRIS
-- [ ] POS manual + antrian barista
-- [ ] Stok + resep + alert
-- [ ] Jadwal shift + absensi
-- [ ] Tutup kasir + selisih
-- [ ] Laporan omzet
-- [ ] Mode offline + sync
-- [ ] Printer thermal
+- [x] Database schema & migrations (`001`–`011`)
+- [x] Seed data awal (meja, QR, user, kategori & menu)
+- [x] Auth PIN + JWT & RBAC
+- [x] QR Order + Midtrans QRIS (`web-customer`)
+- [x] Web POS + antrian barista + manajemen meja & rapat (`web-dashboard`)
+- [x] Stok + resep auto-deduct + alert stok minimum
+- [x] Jadwal shift + absensi clock-in/clock-out
+- [x] Tutup kasir + selisih kas + pengeluaran
+- [x] Laporan omzet harian + export CSV
+- [x] Mode offline + sync (`/v1/sync/batch` & `android-pos`)
+- [x] Printer thermal (Web 58mm print & Android ESC/POS Bluetooth)
 
 ---
 
