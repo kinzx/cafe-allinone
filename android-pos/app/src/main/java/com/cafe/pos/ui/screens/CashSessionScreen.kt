@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import com.cafe.pos.ui.theme.LiquidGlassCard
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
 import com.cafe.pos.ui.theme.formatRupiah
+import com.cafe.pos.ui.theme.monochromeTextFieldColors
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,6 +53,7 @@ fun CashSessionScreen(
     var openingCashInput by remember { mutableStateOf("500000") }
     var closingCashInput by remember { mutableStateOf("") }
     var lastClosedSummary by remember { mutableStateOf<String?>(null) }
+    var sessionError by remember { mutableStateOf<String?>(null) }
     var printerMac by remember { mutableStateOf(repository.sessionStore.printerMac) }
     var printerStatus by remember { mutableStateOf<String?>(null) }
 
@@ -69,24 +72,40 @@ fun CashSessionScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Kasir & Pengaturan Printer", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(
+            text = "Kasir & Pengaturan Printer",
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            color = ObsidianBlack,
+        )
 
         // Cash Session Card
-        LiquidGlassCard {
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Sesi Kasir (Buka / Tutup Shift)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    text = "Sesi Kasir (Buka / Tutup Shift)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = ObsidianBlack,
+                )
 
                 if (activeSession == null) {
-                    Text("Belum ada sesi kasir aktif.", fontSize = 12.sp, color = ZincMuted)
+                    Text(
+                        text = "Belum ada sesi kasir aktif.",
+                        fontSize = 12.sp,
+                        color = ZincMuted,
+                    )
                     OutlinedTextField(
                         value = openingCashInput,
                         onValueChange = { openingCashInput = it },
                         label = { Text("Kas Awal (Rp)") },
+                        singleLine = true,
+                        colors = monochromeTextFieldColors(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -95,25 +114,39 @@ fun CashSessionScreen(
                         onClick = {
                             val amount = openingCashInput.toDoubleOrNull() ?: return@Button
                             scope.launch {
-                                activeSession = repository.openCashSession(amount)
-                                lastClosedSummary = null
+                                sessionError = null
+                                try {
+                                    activeSession = repository.openCashSession(amount)
+                                    lastClosedSummary = null
+                                } catch (e: Exception) {
+                                    sessionError = e.message ?: "Gagal membuka shift"
+                                }
                             }
                         },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBlack, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ObsidianBlack,
+                            contentColor = Color.White,
+                        ),
                     ) {
-                        Text("Buka Shift Kasir")
+                        Text("Buka Shift Kasir", fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     Text(
                         text = "Shift Aktif · Kas Awal: ${formatRupiah(activeSession!!.openingCash)}",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
+                        color = ObsidianBlack,
                     )
                     OutlinedTextField(
                         value = closingCashInput,
                         onValueChange = { closingCashInput = it },
                         label = { Text("Uang Fisik Kas Akhir (Rp)") },
+                        singleLine = true,
+                        colors = monochromeTextFieldColors(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -123,42 +156,63 @@ fun CashSessionScreen(
                             val amount = closingCashInput.toDoubleOrNull() ?: return@Button
                             val sessionId = activeSession?.id ?: return@Button
                             scope.launch {
-                                val closed = repository.closeCashSession(sessionId, amount)
-                                lastClosedSummary =
-                                    "Expected: ${formatRupiah(closed.expected ?: closed.expectedCash)} | " +
-                                        "Aktual: ${formatRupiah(closed.actual ?: closed.closingCash)} | " +
-                                        "Selisih: ${formatRupiah(closed.diff)}"
-                                activeSession = null
-                                closingCashInput = ""
+                                sessionError = null
+                                try {
+                                    val closed = repository.closeCashSession(sessionId, amount)
+                                    lastClosedSummary =
+                                        "Expected: ${formatRupiah(closed.expected ?: closed.expectedCash)}\n" +
+                                            "Aktual: ${formatRupiah(closed.actual ?: closed.closingCash)}\n" +
+                                            "Selisih: ${formatRupiah(closed.diff)}"
+                                    activeSession = null
+                                    closingCashInput = ""
+                                } catch (e: Exception) {
+                                    sessionError = e.message ?: "Gagal menutup shift"
+                                }
                             }
                         },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBlack, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ObsidianBlack,
+                            contentColor = Color.White,
+                        ),
                     ) {
-                        Text("Tutup Shift & Hitung Selisih")
+                        Text("Tutup Shift & Hitung Selisih", fontWeight = FontWeight.SemiBold)
                     }
                 }
 
+                if (sessionError != null) {
+                    Text(sessionError!!, fontSize = 12.sp, color = ObsidianBlack, fontWeight = FontWeight.Medium)
+                }
                 if (lastClosedSummary != null) {
-                    Text(lastClosedSummary!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(lastClosedSummary!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ObsidianBlack)
                 }
             }
         }
 
         // Thermal Printer Card
-        LiquidGlassCard {
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Printer Thermal Bluetooth (ESC/POS 58mm)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    text = "Printer Thermal Bluetooth (58mm)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = ObsidianBlack,
+                )
                 OutlinedTextField(
                     value = printerMac,
                     onValueChange = { printerMac = it },
-                    label = { Text("MAC Address Printer (mis: 00:11:22:33:44:55)") },
+                    label = { Text("MAC Address Printer") },
+                    placeholder = { Text("00:11:22:33:44:55") },
                     singleLine = true,
+                    colors = monochromeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                 )
@@ -185,9 +239,12 @@ fun CashSessionScreen(
                             }
                         }
                     },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
-                    Text("Simpan & Tes Cetak Struk")
+                    Text("Simpan & Tes Cetak Struk", fontWeight = FontWeight.SemiBold, color = ObsidianBlack)
                 }
                 if (printerStatus != null) {
                     Text(printerStatus!!, fontSize = 12.sp, color = ZincMuted)

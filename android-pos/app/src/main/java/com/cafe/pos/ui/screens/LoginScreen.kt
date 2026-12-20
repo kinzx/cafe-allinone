@@ -35,6 +35,7 @@ import com.cafe.pos.data.repository.PosRepository
 import com.cafe.pos.ui.theme.LiquidGlassCard
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
+import com.cafe.pos.ui.theme.monochromeTextFieldColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -81,6 +82,7 @@ fun LoginScreen(
                     onValueChange = { phone = it },
                     label = { Text("Nomor HP") },
                     singleLine = true,
+                    colors = monochromeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                 )
@@ -90,6 +92,7 @@ fun LoginScreen(
                     onValueChange = { if (it.length <= 6) pin = it },
                     label = { Text("PIN (6 digit)") },
                     singleLine = true,
+                    colors = monochromeTextFieldColors(),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
@@ -101,6 +104,7 @@ fun LoginScreen(
                     onValueChange = { apiUrl = it },
                     label = { Text("API Server URL") },
                     singleLine = true,
+                    colors = monochromeTextFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                 )

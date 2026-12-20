@@ -43,6 +43,8 @@ import com.cafe.pos.ui.theme.LiquidGlassCard
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
 import com.cafe.pos.ui.theme.formatRupiah
+import com.cafe.pos.ui.theme.monochromeFilterChipColors
+import com.cafe.pos.ui.theme.monochromeTextFieldColors
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,6 +139,7 @@ fun CashierPosScreen(
                 FilterChip(
                     selected = selectedTable == null,
                     onClick = { selectedTable = null },
+                    colors = monochromeFilterChipColors(),
                     label = { Text("Takeaway") },
                 )
             }
@@ -144,6 +147,7 @@ fun CashierPosScreen(
                 FilterChip(
                     selected = selectedTable?.id == table.id,
                     onClick = { selectedTable = table },
+                    colors = monochromeFilterChipColors(),
                     label = { Text("Meja ${table.number}") },
                 )
             }
@@ -222,6 +226,7 @@ fun CashierPosScreen(
                         FilterChip(
                             selected = paymentMethod == method,
                             onClick = { paymentMethod = method },
+                            colors = monochromeFilterChipColors(dark = true),
                             label = { Text(method.uppercase(), fontSize = 11.sp) },
                         )
                     }
@@ -230,8 +235,9 @@ fun CashierPosScreen(
                 OutlinedTextField(
                     value = customerName,
                     onValueChange = { customerName = it },
-                    placeholder = { Text("Nama pelanggan (opsional)", color = Color(0xFFA1A1AA)) },
+                    placeholder = { Text("Nama pelanggan (opsional)") },
                     singleLine = true,
+                    colors = monochromeTextFieldColors(dark = true),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                 )
