@@ -48,7 +48,7 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 ## 3. Aplikasi Klien (Dalam Pengerjaan)
 - [x] **Web Customer (`web-customer/`)** — Scan QR meja (`/m/:token`), daftar menu & pencarian, cart + catatan item, checkout QRIS/kasir, pantau status order auto-refresh (`/m/:token/order/:orderId`)
 - [x] **Web Dashboard (`web-dashboard/`)** — Login Owner/Manager/Kasir/Barista, antrian barista live (`diproses → siap → selesai`), konfirmasi bayar kasir, manajemen menu & harga, 22 meja + cetak/unduh QR Code, dan manajemen karyawan *(stok, shift & laporan menyusul saat modul backend-nya selesai)*
-- [ ] **Android POS (`android-pos/`)** — POS kasir manual, konfirmasi order QR, antrian barista, tutup kasir, printer thermal, mode offline + sync
+- [x] **Android POS (`android-pos/`)** — Proyek Kotlin + Jetpack Compose (tema hitam-putih liquid glass): Login PIN, POS manual + 22 meja, konfirmasi bayar QR, antrian barista, buka/tutup kasir + selisih kas, Room offline + WorkManager sync (`/v1/sync/batch`), Socket.io real-time, dan cetak thermal ESC/POS Bluetooth *(belum di-compile APK lokal karena Android SDK belum terpasang di mesin ini)*
 
 ---
 

@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.CafePos" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FF09090B</item>
+    </style>
+</resources>

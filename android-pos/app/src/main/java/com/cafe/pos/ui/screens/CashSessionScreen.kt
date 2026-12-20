@@ -1,0 +1,198 @@
+package com.cafe.pos.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cafe.pos.data.remote.CashSessionDto
+import com.cafe.pos.data.repository.PosRepository
+import com.cafe.pos.printer.EscPosThermalPrinter
+import com.cafe.pos.printer.ReceiptData
+import com.cafe.pos.printer.ReceiptLineItem
+import com.cafe.pos.ui.theme.LiquidGlassCard
+import com.cafe.pos.ui.theme.ObsidianBlack
+import com.cafe.pos.ui.theme.ZincMuted
+import com.cafe.pos.ui.theme.formatRupiah
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun CashSessionScreen(
+    repository: PosRepository,
+    printer: EscPosThermalPrinter,
+) {
+    val scope = rememberCoroutineScope()
+    var activeSession by remember { mutableStateOf<CashSessionDto?>(null) }
+    var openingCashInput by remember { mutableStateOf("500000") }
+    var closingCashInput by remember { mutableStateOf("") }
+    var lastClosedSummary by remember { mutableStateOf<String?>(null) }
+    var printerMac by remember { mutableStateOf(repository.sessionStore.printerMac) }
+    var printerStatus by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            activeSession = repository.getCurrentCashSession()
+        } catch (_: Exception) {
+            // offline
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Kasir & Pengaturan Printer", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+
+        // Cash Session Card
+        LiquidGlassCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Sesi Kasir (Buka / Tutup Shift)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+
+                if (activeSession == null) {
+                    Text("Belum ada sesi kasir aktif.", fontSize = 12.sp, color = ZincMuted)
+                    OutlinedTextField(
+                        value = openingCashInput,
+                        onValueChange = { openingCashInput = it },
+                        label = { Text("Kas Awal (Rp)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    Button(
+                        onClick = {
+                            val amount = openingCashInput.toDoubleOrNull() ?: return@Button
+                            scope.launch {
+                                activeSession = repository.openCashSession(amount)
+                                lastClosedSummary = null
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBlack, contentColor = Color.White),
+                    ) {
+                        Text("Buka Shift Kasir")
+                    }
+                } else {
+                    Text(
+                        text = "Shift Aktif · Kas Awal: ${formatRupiah(activeSession!!.openingCash)}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    OutlinedTextField(
+                        value = closingCashInput,
+                        onValueChange = { closingCashInput = it },
+                        label = { Text("Uang Fisik Kas Akhir (Rp)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    Button(
+                        onClick = {
+                            val amount = closingCashInput.toDoubleOrNull() ?: return@Button
+                            val sessionId = activeSession?.id ?: return@Button
+                            scope.launch {
+                                val closed = repository.closeCashSession(sessionId, amount)
+                                lastClosedSummary =
+                                    "Expected: ${formatRupiah(closed.expected ?: closed.expectedCash)} | " +
+                                        "Aktual: ${formatRupiah(closed.actual ?: closed.closingCash)} | " +
+                                        "Selisih: ${formatRupiah(closed.diff)}"
+                                activeSession = null
+                                closingCashInput = ""
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBlack, contentColor = Color.White),
+                    ) {
+                        Text("Tutup Shift & Hitung Selisih")
+                    }
+                }
+
+                if (lastClosedSummary != null) {
+                    Text(lastClosedSummary!!, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        // Thermal Printer Card
+        LiquidGlassCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Printer Thermal Bluetooth (ESC/POS 58mm)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                OutlinedTextField(
+                    value = printerMac,
+                    onValueChange = { printerMac = it },
+                    label = { Text("MAC Address Printer (mis: 00:11:22:33:44:55)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                )
+                OutlinedButton(
+                    onClick = {
+                        repository.sessionStore.printerMac = printerMac
+                        scope.launch {
+                            val res = printer.printBluetooth(
+                                printerMac,
+                                ReceiptData(
+                                    orderCode = "#TEST01",
+                                    tableLabel = "Meja 1",
+                                    cashierName = repository.sessionStore.userName ?: "Kasir",
+                                    paymentMethod = "cash",
+                                    items = listOf(ReceiptLineItem("Tes Struk Thermal", 1, 0.0)),
+                                    total = 0.0,
+                                    timestampText = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date()),
+                                ),
+                            )
+                            printerStatus = if (res.isSuccess) {
+                                "Tes cetak berhasil dikirim!"
+                            } else {
+                                "Gagal cetak: ${res.exceptionOrNull()?.message}"
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("Simpan & Tes Cetak Struk")
+                }
+                if (printerStatus != null) {
+                    Text(printerStatus!!, fontSize = 12.sp, color = ZincMuted)
+                }
+            }
+        }
+    }
+}
