@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseService } from '../../database/database.service';
+import { EventsGateway } from '../events/events.gateway';
+import { StockService } from '../stock/stock.service';
 import { MidtransService } from './midtrans.service';
 import { OrdersService } from './orders.service';
 
@@ -11,6 +13,12 @@ describe('OrdersService', () => {
   let midtransService: {
     createQrisCharge: jest.Mock;
     verifyNotificationSignature: jest.Mock;
+    isConfigured: jest.Mock;
+  };
+  let stockService: { deductStockForOrder: jest.Mock };
+  let eventsGateway: {
+    emitOrderCreated: jest.Mock;
+    emitOrderStatusChanged: jest.Mock;
   };
 
   beforeEach(() => {
@@ -24,11 +32,21 @@ describe('OrdersService', () => {
     midtransService = {
       createQrisCharge: jest.fn(),
       verifyNotificationSignature: jest.fn(),
+      isConfigured: jest.fn().mockReturnValue(false),
+    };
+    stockService = {
+      deductStockForOrder: jest.fn().mockResolvedValue(undefined),
+    };
+    eventsGateway = {
+      emitOrderCreated: jest.fn(),
+      emitOrderStatusChanged: jest.fn(),
     };
     ordersService = new OrdersService(
       db as unknown as DatabaseService,
       configService as unknown as ConfigService,
       midtransService as unknown as MidtransService,
+      stockService as unknown as StockService,
+      eventsGateway as unknown as EventsGateway,
     );
   });
 

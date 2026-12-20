@@ -8,6 +8,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
+import { EventsGateway } from '../events/events.gateway';
+import { StockService } from '../stock/stock.service';
 import { CreateOrderDto, CreatePosOrderDto } from './dto/create-order.dto';
 import {
   ConfirmPaymentDto,
@@ -81,6 +83,8 @@ export class OrdersService {
     private readonly db: DatabaseService,
     private readonly configService: ConfigService,
     private readonly midtransService: MidtransService,
+    private readonly stockService: StockService,
+    private readonly eventsGateway: EventsGateway,
   ) {}
 
   private mapOrder(row: OrderRow, items?: OrderItemEntity[]): OrderEntity {
@@ -264,6 +268,14 @@ export class OrdersService {
         "UPDATE tables SET status = 'menunggu_bayar' WHERE id = $1",
         [tableId],
       );
+
+      this.eventsGateway.emitOrderCreated({
+        orderId: order.id,
+        tableId,
+        source: 'qr',
+        status: order.status,
+        total: order.total,
+      });
 
       return order;
     });
@@ -476,6 +488,11 @@ export class OrdersService {
            VALUES ($1, $2, $3, 'paid', NOW())`,
           [order.id, dto.paymentMethod, order.total],
         );
+        await this.stockService.deductStockForOrder(
+          client,
+          order.id,
+          staffUserId,
+        );
       }
 
       if (dto.tableId) {
@@ -484,6 +501,14 @@ export class OrdersService {
           dto.tableId,
         ]);
       }
+
+      this.eventsGateway.emitOrderCreated({
+        orderId: order.id,
+        tableId: dto.tableId ?? null,
+        source: 'kasir',
+        status: order.status,
+        total: order.total,
+      });
 
       return order;
     });
@@ -541,6 +566,8 @@ export class OrdersService {
         [order.id],
       );
 
+      await this.stockService.deductStockForOrder(client, order.id);
+
       if (order.table_id) {
         await client.query(
           "UPDATE tables SET status = 'terisi' WHERE id = $1",
@@ -548,7 +575,12 @@ export class OrdersService {
         );
       }
 
-      return this.mapOrder(updated.rows[0]);
+      const mapped = this.mapOrder(updated.rows[0]);
+      this.eventsGateway.emitOrderStatusChanged({
+        orderId: mapped.id,
+        status: mapped.status,
+      });
+      return mapped;
     });
   }
 
@@ -629,12 +661,20 @@ export class OrdersService {
       );
 
       const updatedOrder = orderRes.rows[0];
+      if (updatedOrder) {
+        await this.stockService.deductStockForOrder(client, updatedOrder.id);
+      }
       if (updatedOrder?.table_id) {
         await client.query(
           "UPDATE tables SET status = 'terisi' WHERE id = $1",
           [updatedOrder.table_id],
         );
       }
+
+      this.eventsGateway.emitOrderStatusChanged({
+        orderId: payment.order_id,
+        status: 'antrian',
+      });
 
       return { status: 'paid', orderId: payment.order_id };
     });
@@ -774,7 +814,12 @@ export class OrdersService {
         );
       }
 
-      return this.mapOrder(updated.rows[0]);
+      const mapped = this.mapOrder(updated.rows[0]);
+      this.eventsGateway.emitOrderStatusChanged({
+        orderId: mapped.id,
+        status: mapped.status,
+      });
+      return mapped;
     });
   }
 }

@@ -29,19 +29,19 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 - [x] Verifikasi `npm run build`, `npm run lint`, dan `npm test` (4 suites, 7 unit tests)
 - [x] Uji endpoint live dengan `npm run start:dev` (login user seed, QR menu, tables, menus)
 
-### Fitur Inti MVP (Dalam Pengerjaan)
-- [x] Module **Orders & Payments** (`POST /v1/m/:token/orders`, `GET /v1/m/:token/orders/:orderId`, `POST .../pay`, `DELETE .../cancel`)
+### Fitur Inti MVP (Selesai)
+- [x] Module **Orders & Payments** (`POST /v1/m/:token/orders`, `GET /v1/m/:token/orders`, `GET /v1/m/:token/orders/:orderId`, `POST .../pay`, `DELETE .../cancel`)
 - [x] POS Orders & Konfirmasi Kasir (`POST /v1/pos/orders`, `GET /v1/pos/orders/pending-payment`, `PATCH .../confirm-payment`, `PATCH .../void`)
 - [x] Webhook QRIS (`POST /v1/payments/webhook/qris`)
-- [x] Integrasi Payment Gateway Midtrans Core API QRIS (`/v2/charge` + webhook `POST /v1/payments/webhook/midtrans` dengan verifikasi `signature_key`, auto-fallback simulasi jika key belum diisi)
-- [ ] Auto-cancel timeout 15 menit (scheduler)
+- [x] Integrasi Payment Gateway Midtrans Core API QRIS (`/v2/charge` + auto-sync `/v2/{orderId}/status` + webhook `POST /v1/payments/webhook/midtrans`)
 - [x] Module **Barista Queue** (`GET /v1/barista/queue`, `PATCH /v1/barista/orders/:orderId/status`)
-- [ ] **WebSocket (`Socket.io`)** events (`order.created`, `order.status.changed`, `stock.low`, `shift.reminder`)
-- [ ] Module **Stock & Recipes** (`ingredients`, `recipes`, `stock_movements`, `/v1/ingredients`, `/v1/stock/alerts`, auto-deduct resep)
-- [ ] Module **Cash Sessions & Expenses** (`POST /v1/pos/cash-sessions/open`, `POST .../close`, selisih kas)
-- [ ] Module **Shifts & Attendance** (`GET/POST /v1/shifts`, `POST /v1/attendance/clock-in`, `POST /v1/attendance/clock-out`, pengingat shift)
-- [ ] Module **Reports** (`GET /v1/reports/daily`, `GET /v1/reports/shift/:shiftId`, export Excel/PDF)
-- [ ] Module **Sync & Audit Log** (`POST /v1/sync/batch`, pencatatan `audit_logs`)
+- [x] **WebSocket (`Socket.io`)** events (`order.created`, `order.status.changed`, `stock.low`, `shift.reminder`) + `GET /v1/health`
+- [x] Module **Stock & Recipes** (`GET/POST/PATCH /v1/ingredients`, `POST /v1/ingredients/:id/movements`, `GET /v1/stock/alerts`, `GET/POST /v1/recipes`, auto-deduct resep saat order dibayar)
+- [x] Module **Cash Sessions & Expenses** (`GET /v1/pos/cash-sessions/current`, `POST /v1/pos/cash-sessions/open`, `POST .../close`, `GET/POST /v1/expenses`)
+- [x] Module **Shifts & Attendance** (`GET/POST /v1/shifts`, `POST /v1/shifts/:id/assign`, `POST /v1/attendance/clock-in`, `POST /v1/attendance/clock-out`)
+- [x] Module **Reports** (`GET /v1/reports/daily`, `GET /v1/reports/shift/:shiftId`)
+- [x] Module **Sync** (`POST /v1/sync/batch` idempotent)
+- [ ] Auto-cancel timeout 15 menit (cron scheduler) & export Excel/PDF
 
 ---
 
