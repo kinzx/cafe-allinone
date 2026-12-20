@@ -16,11 +16,11 @@ interface TablesQrViewProps {
 }
 
 const TABLE_STATUS_STYLE: Record<TableStatus, string> = {
-  kosong: 'bg-emerald-100 text-emerald-800',
-  terisi: 'bg-blue-100 text-blue-800',
-  menunggu_konfirmasi: 'bg-amber-100 text-amber-800',
-  menunggu_bayar: 'bg-orange-100 text-orange-800',
-  selesai: 'bg-purple-100 text-purple-800',
+  kosong: 'bg-white text-zinc-700 border border-black/10',
+  terisi: 'bg-zinc-950 text-white',
+  menunggu_konfirmasi: 'bg-zinc-700 text-white',
+  menunggu_bayar: 'bg-zinc-800 text-white',
+  selesai: 'bg-zinc-200 text-zinc-800',
 };
 
 export function TablesQrView({ role }: TablesQrViewProps) {
@@ -86,8 +86,9 @@ export function TablesQrView({ role }: TablesQrViewProps) {
 
   if (loading) {
     return (
-      <div className="py-16 flex items-center justify-center gap-2 text-espresso-600 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin" /> Memuat 22 meja...
+      <div className="py-16 flex items-center justify-center gap-2 text-zinc-600 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memuat 22
+        meja...
       </div>
     );
   }
@@ -95,17 +96,17 @@ export function TablesQrView({ role }: TablesQrViewProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-espresso-900">
+        <h2 className="text-xl font-bold tracking-tight text-zinc-950">
           Manajemen 22 Meja &amp; QR Code
         </h2>
-        <p className="text-xs text-espresso-500 mt-0.5">
+        <p className="text-xs text-zinc-500 mt-0.5">
           Klik tombol QR pada tiap meja untuk melihat, mengunduh, atau membuka
           halaman order customer.
         </p>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="p-3.5 rounded-2xl bg-zinc-950 text-white text-xs">
           {error}
         </div>
       )}
@@ -114,14 +115,14 @@ export function TablesQrView({ role }: TablesQrViewProps) {
         {tables.map((table) => (
           <div
             key={table.id}
-            className="bg-white rounded-2xl border border-espresso-100 p-4 shadow-sm space-y-3"
+            className="liquid-glass rounded-3xl p-4 space-y-3"
           >
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="font-bold text-base text-espresso-900">
+                <h3 className="font-bold text-base text-zinc-950">
                   Meja {table.number}
                 </h3>
-                <p className="text-xs text-espresso-500">
+                <p className="text-xs text-zinc-500">
                   {table.area || 'Umum'} · {table.capacity} kursi
                 </p>
               </div>
@@ -139,7 +140,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                   onChange={(e) =>
                     handleStatusChange(table.id, e.target.value as TableStatus)
                   }
-                  className="flex-1 rounded-xl border border-espresso-200 px-2.5 py-1.5 text-xs bg-white"
+                  className="flex-1 rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
                 >
                   <option value="kosong">Kosong</option>
                   <option value="terisi">Terisi</option>
@@ -151,7 +152,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               <button
                 type="button"
                 onClick={() => setActiveQrTable(table)}
-                className="px-3 py-1.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center gap-1"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 QR
@@ -163,22 +164,22 @@ export function TablesQrView({ role }: TablesQrViewProps) {
 
       {/* QR Modal */}
       {activeQrTable && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center relative">
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 text-center relative">
             <button
               type="button"
               onClick={() => setActiveQrTable(null)}
-              className="absolute right-4 top-4 p-1.5 rounded-xl text-espresso-500 hover:bg-espresso-50"
+              className="absolute right-4 top-4 p-1.5 rounded-xl text-zinc-500 hover:bg-black/5"
               aria-label="Tutup"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div>
-              <h3 className="font-bold text-lg text-espresso-900">
+              <h3 className="font-bold text-lg text-zinc-950">
                 QR Meja {activeQrTable.number}
               </h3>
-              <p className="text-xs text-espresso-500">
+              <p className="text-xs text-zinc-500">
                 {activeQrTable.area || 'Indoor'} · Scan untuk pesan
               </p>
             </div>
@@ -187,12 +188,12 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               <img
                 src={qrImageUrl}
                 alt={`QR Meja ${activeQrTable.number}`}
-                className="w-56 h-56 mx-auto rounded-2xl border border-espresso-100 p-2"
+                className="w-56 h-56 mx-auto rounded-2xl bg-white border border-black/10 p-2 shadow-sm"
               />
             )}
 
             {activeQrTable.qrToken && (
-              <p className="text-[11px] font-mono text-espresso-600 break-all bg-espresso-50 p-2 rounded-xl">
+              <p className="text-[11px] font-mono text-zinc-600 break-all bg-black/[0.04] p-2.5 rounded-xl">
                 {getCustomerWebUrl()}/m/{activeQrTable.qrToken}
               </p>
             )}
@@ -202,7 +203,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                 <a
                   href={qrImageUrl}
                   download={`qr-meja-${activeQrTable.number}.png`}
-                  className="w-full py-2.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Unduh PNG untuk Cetak
@@ -214,7 +215,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                   href={`${getCustomerWebUrl()}/m/${activeQrTable.qrToken}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full py-2.5 rounded-xl bg-amber-100 text-espresso-900 text-xs font-semibold hover:bg-amber-200 flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl liquid-pill text-zinc-950 text-xs font-semibold hover:bg-white flex items-center justify-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Buka Web Customer Meja {activeQrTable.number}
@@ -226,7 +227,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
                   type="button"
                   disabled={regenerating}
                   onClick={() => handleRegenerateQr(activeQrTable)}
-                  className="w-full py-2 rounded-xl border border-espresso-200 text-espresso-700 text-xs font-semibold hover:bg-espresso-50 flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="w-full py-2 rounded-xl border border-black/15 text-zinc-700 text-xs font-semibold hover:bg-black/5 flex items-center justify-center gap-1.5 disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`}

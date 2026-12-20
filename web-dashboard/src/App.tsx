@@ -47,8 +47,9 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen flex items-center justify-center gap-2 text-espresso-700 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin" /> Memeriksa sesi...
+      <div className="min-h-screen flex items-center justify-center gap-2 text-zinc-700 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memeriksa
+        sesi...
       </div>
     );
   }
@@ -72,16 +73,18 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#faf6f2]">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-espresso-900 text-amber-50 flex flex-col shrink-0">
+    <div className="min-h-screen flex flex-col md:flex-row">
+      {/* Dark Liquid Glass Sidebar */}
+      <aside className="w-full md:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-4 md:rounded-3xl">
         <div className="p-5 flex items-center gap-3 border-b border-white/10">
-          <div className="w-10 h-10 rounded-xl bg-amber-300/20 text-amber-200 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center">
             <Coffee className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="font-bold text-sm leading-tight">Cafe All-in-One</h1>
-            <p className="text-[11px] text-amber-200/80 capitalize">
+            <h1 className="font-bold text-sm tracking-tight leading-tight">
+              Cafe All-in-One
+            </h1>
+            <p className="text-[11px] text-zinc-400 capitalize">
               {user.name} · {user.role}
             </p>
           </div>
@@ -98,10 +101,10 @@ export default function App() {
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
                     isActive
-                      ? 'bg-amber-300 text-espresso-900'
-                      : 'text-amber-100/80 hover:bg-white/10 hover:text-white'
+                      ? 'bg-white text-zinc-950 shadow-sm'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -115,7 +118,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-200/80 hover:bg-white/10 hover:text-white transition"
+            className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition"
           >
             <LogOut className="w-4 h-4" />
             Keluar

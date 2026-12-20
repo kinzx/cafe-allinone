@@ -46,8 +46,8 @@ export default function TableMenuPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-espresso-700">
-        <Loader2 className="w-7 h-7 animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-zinc-700">
+        <Loader2 className="w-7 h-7 animate-spin text-zinc-950" />
         <p className="text-sm font-medium">Memuat menu meja...</p>
       </div>
     );
@@ -56,17 +56,17 @@ export default function TableMenuPage({
   if (error || !data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-white rounded-3xl border border-espresso-100 p-7 text-center shadow-sm">
-          <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <h1 className="font-bold text-base text-espresso-900">
+        <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-7 text-center">
+          <AlertCircle className="w-10 h-10 text-zinc-900 mx-auto mb-3" />
+          <h1 className="font-bold text-base text-zinc-950">
             Meja Tidak Ditemukan
           </h1>
-          <p className="text-xs text-espresso-600 mt-1.5">
+          <p className="text-xs text-zinc-600 mt-1.5">
             {error || 'QR meja tidak valid atau sedang tidak aktif.'}
           </p>
           <Link
             href="/"
-            className="inline-block mt-5 px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold"
+            className="inline-block mt-5 px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold"
           >
             Kembali ke Beranda
           </Link>

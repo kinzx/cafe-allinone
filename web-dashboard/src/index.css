@@ -1,3 +1,53 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    color: #09090b;
+    background-color: #efefef;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.96) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(212, 212, 216, 0.6) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(24, 24, 27, 0.08) 0%, transparent 48%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.56) 100%
+    );
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 10px 30px -12px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  .liquid-glass-dark {
+    background: linear-gradient(
+      145deg,
+      rgba(24, 24, 27, 0.92) 0%,
+      rgba(9, 9, 11, 0.86) 100%
+    );
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 16px 36px -12px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .liquid-pill {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+}

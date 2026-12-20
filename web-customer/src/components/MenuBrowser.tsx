@@ -176,26 +176,26 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
   };
 
   return (
-    <div className="min-h-screen pb-28 max-w-lg mx-auto bg-[#faf6f2]">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-espresso-100">
+    <div className="min-h-screen pb-28 max-w-lg mx-auto">
+      {/* Sticky Liquid Glass Header */}
+      <header className="sticky top-0 z-30 bg-white/70 backdrop-blur-2xl border-b border-black/[0.06] shadow-[0_4px_24px_-12px_rgba(0,0,0,0.12)]">
         <div className="px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-espresso-900 text-amber-200 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl liquid-glass-dark text-white flex items-center justify-center">
               <Coffee className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-bold text-sm text-espresso-900 leading-tight">
+              <h1 className="font-bold text-sm tracking-tight text-zinc-950 leading-tight">
                 {process.env.NEXT_PUBLIC_APP_NAME || 'Cafe All-in-One'}
               </h1>
-              <p className="text-[11px] text-espresso-500">
+              <p className="text-[11px] text-zinc-500">
                 Pesan langsung dari meja Anda
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="px-2.5 py-1.5 rounded-full bg-amber-100 text-espresso-900 text-xs font-bold">
+            <div className="px-2.5 py-1.5 rounded-full liquid-pill text-zinc-900 text-xs font-bold">
               Meja {table.number}
               {table.area ? ` · ${table.area}` : ''}
             </div>
@@ -203,11 +203,11 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
               <button
                 type="button"
                 onClick={() => setOrdersOpen(true)}
-                className="relative p-2 rounded-xl bg-amber-50 border border-amber-200 text-espresso-900 hover:bg-amber-100 transition"
+                className="relative p-2 rounded-xl liquid-pill text-zinc-950 hover:bg-white transition"
                 aria-label="Lihat pesanan aktif"
               >
                 <ClipboardList className="w-4 h-4" />
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-zinc-950 text-white text-[10px] font-bold flex items-center justify-center">
                   {activeOrders.length}
                 </span>
               </button>
@@ -215,12 +215,12 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative p-2 rounded-xl bg-espresso-50 border border-espresso-200 text-espresso-900 hover:bg-espresso-100 transition"
+              className="relative p-2 rounded-xl liquid-pill text-zinc-950 hover:bg-white transition"
               aria-label="Buka keranjang"
             >
               <ShoppingBag className="w-4 h-4" />
               {totalQty > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-espresso-900 text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-zinc-950 text-white text-[10px] font-bold flex items-center justify-center">
                   {totalQty}
                 </span>
               )}
@@ -231,13 +231,13 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
         {/* Search */}
         <div className="px-4 pb-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-espresso-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kopi, makanan, atau snack..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-espresso-50 border border-espresso-100 text-sm focus:outline-none focus:ring-2 focus:ring-espresso-500"
+              className="w-full pl-9 pr-4 py-2 rounded-2xl bg-black/[0.04] border border-black/[0.07] text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:bg-white/90 focus:ring-2 focus:ring-zinc-900 transition"
             />
           </div>
         </div>
@@ -249,8 +249,8 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
             onClick={() => setSelectedCategoryId('all')}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
               selectedCategoryId === 'all'
-                ? 'bg-espresso-900 text-white'
-                : 'bg-espresso-50 text-espresso-700 hover:bg-espresso-100'
+                ? 'liquid-glass-dark text-white'
+                : 'liquid-pill text-zinc-700 hover:bg-white'
             }`}
           >
             Semua
@@ -262,8 +262,8 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
               onClick={() => setSelectedCategoryId(cat.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                 selectedCategoryId === cat.id
-                  ? 'bg-espresso-900 text-white'
-                  : 'bg-espresso-50 text-espresso-700 hover:bg-espresso-100'
+                  ? 'liquid-glass-dark text-white'
+                  : 'liquid-pill text-zinc-700 hover:bg-white'
               }`}
             >
               {cat.name}
@@ -274,43 +274,44 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
 
       {/* Menu List */}
       <main className="px-4 pt-4 space-y-6">
-        {/* Compact Latest Active Order Pill (shows only 1; rest inside drawer) */}
+        {/* Compact Latest Active Order Pill */}
         {activeOrders.length > 0 && (
           <div className="flex items-center gap-2">
             <Link
               href={`/m/${encodeURIComponent(token)}/order/${encodeURIComponent(activeOrders[0].id)}`}
-              className="flex-1 min-w-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100/70 transition"
+              className="flex-1 min-w-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl liquid-glass hover:bg-white/80 transition"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                <span className="font-bold text-xs text-espresso-900 whitespace-nowrap">
+                <Clock className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
+                <span className="font-bold text-xs text-zinc-950 whitespace-nowrap">
                   {shortOrderCode(activeOrders[0].id)}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-espresso-900 text-amber-200 text-[10px] font-semibold whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-white text-[10px] font-semibold whitespace-nowrap">
                   {ORDER_STATUS_LABEL[activeOrders[0].status] ??
                     activeOrders[0].status}
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-espresso-700 shrink-0" />
+              <ChevronRight className="w-4 h-4 text-zinc-700 shrink-0" />
             </Link>
             {activeOrders.length > 1 && (
               <button
                 type="button"
                 onClick={() => setOrdersOpen(true)}
-                className="px-3 py-2.5 rounded-2xl bg-white border border-espresso-200 text-xs font-semibold text-espresso-800 hover:bg-espresso-50 whitespace-nowrap"
+                className="px-3 py-2.5 rounded-2xl liquid-pill text-xs font-semibold text-zinc-900 hover:bg-white whitespace-nowrap"
               >
                 +{activeOrders.length - 1} lainnya
               </button>
             )}
           </div>
         )}
+
         {filteredCategories.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-espresso-100 p-10 text-center">
-            <UtensilsCrossed className="w-10 h-10 text-espresso-200 mx-auto mb-3" />
-            <p className="font-semibold text-espresso-800 text-sm">
+          <div className="liquid-glass rounded-3xl p-10 text-center">
+            <UtensilsCrossed className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
+            <p className="font-semibold text-zinc-900 text-sm">
               Menu tidak ditemukan
             </p>
-            <p className="text-xs text-espresso-500 mt-1">
+            <p className="text-xs text-zinc-500 mt-1">
               Belum ada item menu aktif di kategori ini atau coba kata kunci
               lain.
             </p>
@@ -318,11 +319,11 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
         ) : (
           filteredCategories.map((category) => (
             <section key={category.id} className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-bold text-base text-espresso-900">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-bold text-base tracking-tight text-zinc-950">
                   {category.name}
                 </h2>
-                <span className="text-xs text-espresso-500">
+                <span className="text-xs text-zinc-500">
                   {category.menus.length} menu
                 </span>
               </div>
@@ -333,52 +334,52 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                   return (
                     <div
                       key={menu.id}
-                      className="bg-white rounded-2xl p-3.5 border border-espresso-100 shadow-sm flex gap-3.5 items-center"
+                      className="liquid-glass rounded-3xl p-3.5 flex gap-3.5 items-center"
                     >
                       {menu.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={menu.imageUrl}
                           alt={menu.name}
-                          className="w-20 h-20 rounded-xl object-cover shrink-0 bg-espresso-50"
+                          className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-zinc-100 grayscale-[15%]"
                         />
                       ) : (
-                        <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-amber-50 to-espresso-100 flex items-center justify-center shrink-0 text-espresso-600">
+                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-zinc-200/80 border border-white flex items-center justify-center shrink-0 text-zinc-800 shadow-inner">
                           <Coffee className="w-7 h-7" />
                         </div>
                       )}
 
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-sm text-espresso-900 truncate">
+                        <h3 className="font-semibold text-sm text-zinc-950 truncate">
                           {menu.name}
                         </h3>
                         {menu.description && (
-                          <p className="text-xs text-espresso-500 line-clamp-2 mt-0.5">
+                          <p className="text-xs text-zinc-500 line-clamp-2 mt-0.5">
                             {menu.description}
                           </p>
                         )}
                         <div className="mt-2.5 flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-espresso-900">
+                          <span className="font-bold text-sm text-zinc-950">
                             {formatRupiah(menu.price)}
                           </span>
 
                           {inCart ? (
-                            <div className="flex items-center gap-1.5 bg-espresso-50 rounded-xl p-1 border border-espresso-200">
+                            <div className="flex items-center gap-1.5 bg-white/80 rounded-xl p-1 border border-black/10">
                               <button
                                 type="button"
                                 onClick={() => updateQty(menu.id, -1)}
-                                className="w-7 h-7 rounded-lg bg-white flex items-center justify-center text-espresso-800 shadow-sm"
+                                className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-900"
                                 aria-label={`Kurangi ${menu.name}`}
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="w-6 text-center text-xs font-bold text-espresso-900">
+                              <span className="w-6 text-center text-xs font-bold text-zinc-950">
                                 {inCart.qty}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => updateQty(menu.id, 1)}
-                                className="w-7 h-7 rounded-lg bg-espresso-900 text-white flex items-center justify-center"
+                                className="w-7 h-7 rounded-lg bg-zinc-950 text-white flex items-center justify-center"
                                 aria-label={`Tambah ${menu.name}`}
                               >
                                 <Plus className="w-3.5 h-3.5" />
@@ -388,7 +389,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                             <button
                               type="button"
                               onClick={() => addToCart(menu)}
-                              className="px-3.5 py-1.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 transition flex items-center gap-1"
+                              className="px-3.5 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 transition flex items-center gap-1"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               Tambah
@@ -405,24 +406,24 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
         )}
       </main>
 
-      {/* Floating Cart Bar */}
+      {/* Floating Dark Liquid Glass Cart Bar */}
       {totalQty > 0 && (
         <div className="fixed bottom-4 inset-x-0 z-40 px-4 max-w-lg mx-auto">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="w-full py-3.5 px-4 rounded-2xl bg-espresso-900 text-white shadow-xl flex items-center justify-between hover:bg-espresso-800 transition"
+            className="w-full py-3.5 px-4 rounded-2xl liquid-glass-dark text-white flex items-center justify-between hover:bg-zinc-900 transition"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-300/20 text-amber-200 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center">
                 <ShoppingBag className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <p className="text-xs text-amber-100/90">{totalQty} item</p>
+                <p className="text-xs text-zinc-300">{totalQty} item</p>
                 <p className="text-sm font-bold">{formatRupiah(totalPrice)}</p>
               </div>
             </div>
-            <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-300 text-espresso-900">
+            <span className="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-white text-zinc-950">
               Lihat Keranjang
             </span>
           </button>
@@ -441,17 +442,17 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
 
       {/* Active Orders Drawer */}
       {ordersOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
-          <div className="w-full max-w-lg max-h-[80vh] bg-white rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 border-b border-espresso-100 flex items-center justify-between">
-              <h2 className="font-bold text-sm text-espresso-900 flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-amber-700" />
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center">
+          <div className="w-full max-w-lg max-h-[80vh] liquid-glass rounded-t-[2rem] sm:rounded-[2rem] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between bg-white/45">
+              <h2 className="font-bold text-sm text-zinc-950 flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-zinc-900" />
                 Pesanan Aktif · Meja {table.number} ({activeOrders.length})
               </h2>
               <button
                 type="button"
                 onClick={() => setOrdersOpen(false)}
-                className="p-1.5 rounded-xl text-espresso-500 hover:bg-espresso-50"
+                className="p-1.5 rounded-xl text-zinc-500 hover:bg-black/5"
                 aria-label="Tutup daftar pesanan"
               >
                 <X className="w-4 h-4" />
@@ -463,23 +464,23 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                   key={order.id}
                   href={`/m/${encodeURIComponent(token)}/order/${encodeURIComponent(order.id)}`}
                   onClick={() => setOrdersOpen(false)}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-espresso-50/70 border border-espresso-100 hover:bg-amber-50 transition"
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/75 border border-black/[0.08] hover:bg-white transition"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-espresso-900">
+                      <span className="font-bold text-xs text-zinc-950">
                         Order {shortOrderCode(order.id)}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-espresso-900 text-amber-200 text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-white text-[10px] font-semibold">
                         {ORDER_STATUS_LABEL[order.status] ?? order.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-espresso-600 mt-1 truncate">
+                    <p className="text-[11px] text-zinc-500 mt-1 truncate">
                       {formatRupiah(order.total)}
                       {order.customerName ? ` · ${order.customerName}` : ''}
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-espresso-700 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-zinc-700 shrink-0" />
                 </Link>
               ))}
             </div>

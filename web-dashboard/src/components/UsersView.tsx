@@ -63,8 +63,9 @@ export function UsersView() {
 
   if (loading) {
     return (
-      <div className="py-16 flex items-center justify-center gap-2 text-espresso-600 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin" /> Memuat data karyawan...
+      <div className="py-16 flex items-center justify-center gap-2 text-zinc-600 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memuat data
+        karyawan...
       </div>
     );
   }
@@ -72,25 +73,25 @@ export function UsersView() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-espresso-900">
+        <h2 className="text-xl font-bold tracking-tight text-zinc-950">
           Manajemen Karyawan
         </h2>
-        <p className="text-xs text-espresso-500 mt-0.5">
+        <p className="text-xs text-zinc-500 mt-0.5">
           {users.length} karyawan terdaftar (Owner, Manager, Kasir, Barista)
         </p>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="p-3.5 rounded-2xl bg-zinc-950 text-white text-xs">
           {error}
         </div>
       )}
 
       <form
         onSubmit={handleCreate}
-        className="bg-white rounded-2xl border border-espresso-100 p-5 shadow-sm space-y-3"
+        className="liquid-glass rounded-3xl p-5 space-y-3"
       >
-        <h3 className="font-bold text-sm text-espresso-900 flex items-center gap-1.5">
+        <h3 className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
           <UserPlus className="w-4 h-4" /> Tambah Karyawan Baru
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -100,12 +101,12 @@ export function UsersView() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama lengkap"
-            className="rounded-xl border border-espresso-200 px-3.5 py-2 text-sm"
+            className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
           />
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
-            className="rounded-xl border border-espresso-200 px-3.5 py-2 text-sm bg-white"
+            className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
           >
             <option value="barista">Barista</option>
             <option value="kasir">Kasir</option>
@@ -118,7 +119,7 @@ export function UsersView() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="No. HP (08xxxxxxxxxx)"
-            className="rounded-xl border border-espresso-200 px-3.5 py-2 text-sm"
+            className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
           />
           <input
             type="password"
@@ -129,21 +130,21 @@ export function UsersView() {
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="PIN 6 digit"
-            className="rounded-xl border border-espresso-200 px-3.5 py-2 text-sm"
+            className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
           />
         </div>
         <button
           type="submit"
           disabled={saving}
-          className="px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 disabled:opacity-60"
+          className="px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
         >
           {saving ? 'Menyimpan...' : 'Simpan Karyawan'}
         </button>
       </form>
 
-      <div className="bg-white rounded-2xl border border-espresso-100 shadow-sm overflow-x-auto">
+      <div className="liquid-glass rounded-3xl overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-espresso-50 text-espresso-700 text-xs uppercase">
+          <thead className="bg-black/[0.04] text-zinc-600 text-xs uppercase">
             <tr>
               <th className="px-4 py-3">Nama</th>
               <th className="px-4 py-3">Role</th>
@@ -152,24 +153,24 @@ export function UsersView() {
               <th className="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-espresso-100">
+          <tbody className="divide-y divide-black/10">
             {users.map((u) => (
-              <tr key={u.id} className="hover:bg-espresso-50/40">
-                <td className="px-4 py-3 font-semibold text-espresso-900">
+              <tr key={u.id} className="hover:bg-white/50">
+                <td className="px-4 py-3 font-semibold text-zinc-950">
                   {u.name}
                 </td>
-                <td className="px-4 py-3 capitalize text-xs font-semibold text-espresso-700">
+                <td className="px-4 py-3 capitalize text-xs font-semibold text-zinc-700">
                   {u.role}
                 </td>
-                <td className="px-4 py-3 text-xs text-espresso-600">
+                <td className="px-4 py-3 text-xs text-zinc-600">
                   {u.phone || '-'}
                 </td>
                 <td className="px-4 py-3">
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                       u.active
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-gray-200 text-gray-600'
+                        ? 'bg-zinc-950 text-white'
+                        : 'bg-zinc-200 text-zinc-600'
                     }`}
                   >
                     {u.active ? 'Aktif' : 'Nonaktif'}
@@ -179,7 +180,7 @@ export function UsersView() {
                   <button
                     type="button"
                     onClick={() => handleToggleActive(u)}
-                    className="px-3 py-1 rounded-lg border border-espresso-200 text-xs font-semibold text-espresso-800 hover:bg-espresso-50"
+                    className="px-3 py-1 rounded-xl liquid-pill text-xs font-semibold text-zinc-900 hover:bg-white"
                   >
                     {u.active ? 'Nonaktifkan' : 'Aktifkan'}
                   </button>

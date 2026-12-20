@@ -108,7 +108,6 @@ export default function OrderStatusPage({
     [token, orderId],
   );
 
-  // Restore QRIS payload if initiated during checkout
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(`qris:${orderId}`);
@@ -120,7 +119,6 @@ export default function OrderStatusPage({
     }
   }, [orderId]);
 
-  // Render QR code image when qris changes (supports Midtrans qrCodeUrl or qrString)
   useEffect(() => {
     if (!qris) {
       setQrDataUrl(null);
@@ -135,7 +133,6 @@ export default function OrderStatusPage({
     setQrDataUrl(qris.qrCodeUrl ?? null);
   }, [qris]);
 
-  // Initial load + auto-poll every 5 seconds while active
   useEffect(() => {
     loadOrder(false);
   }, [loadOrder]);
@@ -185,8 +182,8 @@ export default function OrderStatusPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-espresso-700">
-        <Loader2 className="w-7 h-7 animate-spin" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-zinc-700">
+        <Loader2 className="w-7 h-7 animate-spin text-zinc-950" />
         <p className="text-sm font-medium">Memuat status pesanan...</p>
       </div>
     );
@@ -195,17 +192,17 @@ export default function OrderStatusPage({
   if (!order) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-white rounded-3xl border border-espresso-100 p-7 text-center shadow-sm">
-          <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <h1 className="font-bold text-base text-espresso-900">
+        <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-7 text-center">
+          <AlertCircle className="w-10 h-10 text-zinc-900 mx-auto mb-3" />
+          <h1 className="font-bold text-base text-zinc-950">
             Pesanan Tidak Ditemukan
           </h1>
-          <p className="text-xs text-espresso-600 mt-1.5">
+          <p className="text-xs text-zinc-600 mt-1.5">
             {error || 'Data pesanan tidak tersedia.'}
           </p>
           <Link
             href={`/m/${encodeURIComponent(token)}`}
-            className="inline-block mt-5 px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold"
+            className="inline-block mt-5 px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold"
           >
             Kembali ke Menu
           </Link>
@@ -222,19 +219,19 @@ export default function OrderStatusPage({
     order.status === 'refund';
 
   return (
-    <div className="min-h-screen max-w-lg mx-auto pb-12 bg-[#faf6f2]">
+    <div className="min-h-screen max-w-lg mx-auto pb-12">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-espresso-100 px-4 py-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-20 bg-white/70 backdrop-blur-2xl border-b border-black/[0.06] px-4 py-3.5 flex items-center justify-between">
         <Link
           href={`/m/${encodeURIComponent(token)}`}
-          className="flex items-center gap-2 text-sm font-semibold text-espresso-900 hover:text-espresso-600"
+          className="flex items-center gap-2 text-sm font-semibold text-zinc-950 hover:text-zinc-600"
         >
           <ArrowLeft className="w-4 h-4" />
           Order {shortOrderCode(order.id)}
         </Link>
         <div className="flex items-center gap-2">
           {order.tableNumber && (
-            <span className="px-2.5 py-1 rounded-full bg-amber-100 text-espresso-900 text-xs font-bold">
+            <span className="px-2.5 py-1 rounded-full liquid-pill text-zinc-950 text-xs font-bold">
               Meja {order.tableNumber}
             </span>
           )}
@@ -242,7 +239,7 @@ export default function OrderStatusPage({
             type="button"
             onClick={() => loadOrder(false)}
             disabled={refreshing}
-            className="p-2 rounded-xl border border-espresso-200 text-espresso-700 hover:bg-espresso-50"
+            className="p-2 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
             aria-label="Refresh status"
           >
             <RefreshCw
@@ -254,16 +251,16 @@ export default function OrderStatusPage({
 
       <main className="px-4 pt-5 space-y-4">
         {error && (
-          <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700">
+          <div className="p-3 rounded-2xl bg-zinc-950 text-white text-xs">
             {error}
           </div>
         )}
 
         {/* Payment Instruction Card when Unpaid */}
         {isUnpaid && (
-          <section className="bg-white rounded-3xl border border-espresso-100 p-5 shadow-sm space-y-4">
+          <section className="liquid-glass rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl liquid-glass-dark text-white flex items-center justify-center">
                 {qris || initialMode === 'qris' ? (
                   <CreditCard className="w-5 h-5" />
                 ) : (
@@ -271,31 +268,31 @@ export default function OrderStatusPage({
                 )}
               </div>
               <div>
-                <h2 className="font-bold text-sm text-espresso-900">
+                <h2 className="font-bold text-sm text-zinc-950">
                   Menunggu Pembayaran
                 </h2>
-                <p className="text-xs text-espresso-500">
+                <p className="text-xs text-zinc-500">
                   Pesanan otomatis masuk antrian barista setelah dibayar.
                 </p>
               </div>
             </div>
 
             {qris && qrDataUrl ? (
-              <div className="p-4 rounded-2xl bg-espresso-50 border border-espresso-100 text-center space-y-3">
+              <div className="p-4 rounded-2xl bg-white/80 border border-black/[0.08] text-center space-y-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={qrDataUrl}
                   alt="QRIS Payment Code"
-                  className="w-48 h-48 mx-auto rounded-xl bg-white p-2 shadow-sm"
+                  className="w-48 h-48 mx-auto rounded-2xl bg-white p-2 border border-black/10 shadow-sm"
                 />
                 <div>
-                  <p className="text-xs text-espresso-600">
+                  <p className="text-xs text-zinc-600">
                     Scan QRIS dengan e-wallet / mobile banking
                   </p>
-                  <p className="text-base font-bold text-espresso-900 mt-0.5">
+                  <p className="text-base font-bold text-zinc-950 mt-0.5">
                     {formatRupiah(qris.amount)}
                   </p>
-                  <p className="text-[11px] text-espresso-500 mt-1">
+                  <p className="text-[11px] text-zinc-500 mt-1">
                     Ref: <span className="font-mono">{qris.gatewayRef}</span>
                     {qris.mode === 'simulation'
                       ? ' · Mode Simulasi'
@@ -306,7 +303,7 @@ export default function OrderStatusPage({
                   {qris.mode === 'midtrans' &&
                     qris.isSandbox &&
                     qris.qrCodeUrl && (
-                      <div className="mt-3 pt-3 border-t border-espresso-200/70 space-y-2">
+                      <div className="mt-3 pt-3 border-t border-black/10 space-y-2">
                         <button
                           type="button"
                           onClick={async () => {
@@ -315,7 +312,7 @@ export default function OrderStatusPage({
                             setCopiedUrl(true);
                             setTimeout(() => setCopiedUrl(false), 2000);
                           }}
-                          className="w-full py-2 px-3 rounded-xl bg-amber-100 text-espresso-900 text-xs font-semibold hover:bg-amber-200 transition"
+                          className="w-full py-2 px-3 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 transition"
                         >
                           {copiedUrl
                             ? '✓ QR Code URL Disalin!'
@@ -325,7 +322,7 @@ export default function OrderStatusPage({
                           href="https://simulator.sandbox.midtrans.com/v2/qris/index"
                           target="_blank"
                           rel="noreferrer"
-                          className="block text-[11px] font-semibold text-espresso-700 underline"
+                          className="block text-[11px] font-semibold text-zinc-700 underline"
                         >
                           Buka Midtrans QRIS Simulator ↗
                         </a>
@@ -334,8 +331,8 @@ export default function OrderStatusPage({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-3">
-                <p className="text-xs text-espresso-800 leading-relaxed">
+              <div className="p-4 rounded-2xl bg-black/[0.03] border border-black/[0.08] space-y-3">
+                <p className="text-xs text-zinc-800 leading-relaxed">
                   Silakan sebutkan{' '}
                   <strong>Order {shortOrderCode(order.id)}</strong>
                   {order.tableNumber ? (
@@ -351,7 +348,7 @@ export default function OrderStatusPage({
                   type="button"
                   disabled={actionLoading}
                   onClick={handleGenerateQris}
-                  className="w-full py-2.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 disabled:opacity-60 transition"
+                  className="w-full py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60 transition"
                 >
                   {actionLoading
                     ? 'Membuat QRIS...'
@@ -364,7 +361,7 @@ export default function OrderStatusPage({
               type="button"
               disabled={actionLoading}
               onClick={handleCancel}
-              className="w-full py-2.5 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 disabled:opacity-60 transition"
+              className="w-full py-2.5 rounded-xl border border-black/15 text-zinc-700 text-xs font-semibold hover:bg-black/5 disabled:opacity-60 transition"
             >
               Batalkan Pesanan
             </button>
@@ -373,13 +370,13 @@ export default function OrderStatusPage({
 
         {/* Cancelled / Expired / Refunded State */}
         {isCancelledOrRefunded && (
-          <section className="bg-red-50 rounded-3xl border border-red-200 p-5 flex items-center gap-3">
-            <XCircle className="w-8 h-8 text-red-500 shrink-0" />
+          <section className="liquid-glass rounded-3xl p-5 flex items-center gap-3">
+            <XCircle className="w-8 h-8 text-zinc-900 shrink-0" />
             <div>
-              <h2 className="font-bold text-sm text-red-900 capitalize">
+              <h2 className="font-bold text-sm text-zinc-950 capitalize">
                 Pesanan {order.status}
               </h2>
-              <p className="text-xs text-red-700 mt-0.5">
+              <p className="text-xs text-zinc-600 mt-0.5">
                 Silakan buat pesanan baru jika Anda masih ingin memesan.
               </p>
             </div>
@@ -388,13 +385,13 @@ export default function OrderStatusPage({
 
         {/* Progress Stepper */}
         {!isCancelledOrRefunded && (
-          <section className="bg-white rounded-3xl border border-espresso-100 p-5 shadow-sm">
+          <section className="liquid-glass rounded-3xl p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-bold text-sm text-espresso-900">
+              <h2 className="font-bold text-sm text-zinc-950">
                 Status Pesanan
               </h2>
               {!TERMINAL_STATUSES.includes(order.status) && (
-                <span className="text-[11px] text-espresso-500 flex items-center gap-1">
+                <span className="text-[11px] text-zinc-500 flex items-center gap-1">
                   <Clock className="w-3 h-3" /> Auto-refresh 5 dtk
                 </span>
               )}
@@ -410,24 +407,24 @@ export default function OrderStatusPage({
                   <div key={step.key} className="flex items-start gap-3">
                     <div className="mt-0.5">
                       {isDone ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                        <CheckCircle2 className="w-5 h-5 text-zinc-950" />
                       ) : isCurrent ? (
-                        <Coffee className="w-5 h-5 text-amber-600 animate-pulse" />
+                        <Coffee className="w-5 h-5 text-zinc-950 animate-pulse" />
                       ) : (
-                        <div className="w-5 h-5 rounded-full border-2 border-espresso-200" />
+                        <div className="w-5 h-5 rounded-full border-2 border-zinc-300" />
                       )}
                     </div>
                     <div>
                       <p
                         className={`text-sm font-semibold ${
                           isDone || isCurrent
-                            ? 'text-espresso-900'
-                            : 'text-espresso-500/70'
+                            ? 'text-zinc-950'
+                            : 'text-zinc-400'
                         }`}
                       >
                         {step.label}
                       </p>
-                      <p className="text-xs text-espresso-500">{step.desc}</p>
+                      <p className="text-xs text-zinc-500">{step.desc}</p>
                     </div>
                   </div>
                 );
@@ -437,42 +434,42 @@ export default function OrderStatusPage({
         )}
 
         {/* Order Items Summary */}
-        <section className="bg-white rounded-3xl border border-espresso-100 p-5 shadow-sm space-y-3">
+        <section className="liquid-glass rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-sm text-espresso-900">
+            <h2 className="font-bold text-sm text-zinc-950">
               Rincian Pesanan
             </h2>
             {order.customerName && (
-              <span className="text-xs text-espresso-500">
-                Atas nama: <strong>{order.customerName}</strong>
+              <span className="text-xs text-zinc-500">
+                Atas nama: <strong className="text-zinc-900">{order.customerName}</strong>
               </span>
             )}
           </div>
 
-          <div className="divide-y divide-espresso-100">
+          <div className="divide-y divide-black/10">
             {(order.items ?? []).map((item) => (
               <div
                 key={item.id}
                 className="py-2.5 flex items-start justify-between gap-3 text-sm"
               >
                 <div>
-                  <p className="font-medium text-espresso-900">
+                  <p className="font-medium text-zinc-950">
                     {item.menuName || 'Menu'} × {item.qty}
                   </p>
                   {item.note && (
-                    <p className="text-xs text-espresso-500">
+                    <p className="text-xs text-zinc-500">
                       Catatan: {item.note}
                     </p>
                   )}
                 </div>
-                <span className="font-semibold text-espresso-900 whitespace-nowrap">
+                <span className="font-semibold text-zinc-950 whitespace-nowrap">
                   {formatRupiah(item.price * item.qty)}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-espresso-100 flex justify-between font-bold text-base text-espresso-900">
+          <div className="pt-3 border-t border-black/10 flex justify-between font-bold text-base text-zinc-950">
             <span>Total</span>
             <span>{formatRupiah(order.total)}</span>
           </div>
@@ -480,7 +477,7 @@ export default function OrderStatusPage({
 
         <Link
           href={`/m/${encodeURIComponent(token)}`}
-          className="block w-full text-center py-3 rounded-2xl bg-espresso-100 text-espresso-900 text-sm font-semibold hover:bg-espresso-200 transition"
+          className="block w-full text-center py-3 rounded-2xl liquid-pill text-zinc-950 text-sm font-semibold hover:bg-white transition"
         >
           Pesan Menu Lagi
         </Link>

@@ -17,10 +17,16 @@ interface LiveOrdersViewProps {
 }
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  dibayar: { label: 'Dibayar', className: 'bg-emerald-100 text-emerald-800' },
-  antrian: { label: 'Antrian', className: 'bg-amber-100 text-amber-800' },
-  diproses: { label: 'Diproses', className: 'bg-blue-100 text-blue-800' },
-  siap: { label: 'Siap Disajikan', className: 'bg-purple-100 text-purple-800' },
+  dibayar: { label: 'Dibayar', className: 'bg-zinc-200 text-zinc-900' },
+  antrian: { label: 'Antrian', className: 'bg-zinc-950 text-white' },
+  diproses: {
+    label: 'Diproses',
+    className: 'bg-zinc-800 text-white ring-1 ring-black/10',
+  },
+  siap: {
+    label: 'Siap Disajikan',
+    className: 'bg-white text-zinc-950 border border-zinc-900',
+  },
 };
 
 export function LiveOrdersView({ role }: LiveOrdersViewProps) {
@@ -109,21 +115,21 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
 
   if (loading) {
     return (
-      <div className="py-16 flex items-center justify-center gap-2 text-espresso-600 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin" /> Memuat antrian order...
+      <div className="py-16 flex items-center justify-center gap-2 text-zinc-600 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-zinc-950" /> Memuat
+        antrian order...
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Header & KPI */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-espresso-900">
+          <h2 className="text-xl font-bold tracking-tight text-zinc-950">
             Operasional &amp; Antrian Live
           </h2>
-          <p className="text-xs text-espresso-500 flex items-center gap-1 mt-0.5">
+          <p className="text-xs text-zinc-500 flex items-center gap-1 mt-0.5">
             <Clock className="w-3.5 h-3.5" /> Auto-refresh setiap 5 detik
           </p>
         </div>
@@ -131,7 +137,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
           type="button"
           onClick={() => loadData(false)}
           disabled={refreshing}
-          className="px-3.5 py-2 rounded-xl bg-white border border-espresso-200 text-xs font-semibold text-espresso-800 hover:bg-espresso-50 flex items-center gap-1.5"
+          className="px-3.5 py-2 rounded-2xl liquid-pill text-xs font-semibold text-zinc-900 hover:bg-white flex items-center gap-1.5"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -141,34 +147,34 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="p-3.5 rounded-2xl bg-zinc-950 text-white text-xs">
           {error}
         </div>
       )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-espresso-100 p-4 shadow-sm">
-          <p className="text-xs font-medium text-espresso-500">
+        <div className="liquid-glass rounded-3xl p-5">
+          <p className="text-xs font-medium text-zinc-500">
             Antrian Barista Aktif
           </p>
-          <p className="text-2xl font-bold text-espresso-900 mt-1">
+          <p className="text-2xl font-bold text-zinc-950 mt-1">
             {queue.length}
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-espresso-100 p-4 shadow-sm">
-          <p className="text-xs font-medium text-espresso-500">
+        <div className="liquid-glass rounded-3xl p-5">
+          <p className="text-xs font-medium text-zinc-500">
             Menunggu Bayar Kasir
           </p>
-          <p className="text-2xl font-bold text-amber-700 mt-1">
+          <p className="text-2xl font-bold text-zinc-950 mt-1">
             {pendingPayments.length}
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-espresso-100 p-4 shadow-sm">
-          <p className="text-xs font-medium text-espresso-500">
+        <div className="liquid-glass-dark text-white rounded-3xl p-5">
+          <p className="text-xs font-medium text-zinc-400">
             Nilai Antrian Aktif
           </p>
-          <p className="text-2xl font-bold text-emerald-700 mt-1">
+          <p className="text-2xl font-bold mt-1">
             {formatRupiah(queue.reduce((sum, o) => sum + o.total, 0))}
           </p>
         </div>
@@ -178,14 +184,14 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
         {/* Barista Queue */}
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <Coffee className="w-5 h-5 text-espresso-700" />
-            <h3 className="font-bold text-base text-espresso-900">
+            <Coffee className="w-5 h-5 text-zinc-900" />
+            <h3 className="font-bold text-base text-zinc-950">
               Antrian Barista ({queue.length})
             </h3>
           </div>
 
           {queue.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-espresso-100 p-8 text-center text-xs text-espresso-500">
+            <div className="liquid-glass rounded-3xl p-8 text-center text-xs text-zinc-500">
               Belum ada pesanan aktif di antrian barista.
             </div>
           ) : (
@@ -193,26 +199,26 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
               {queue.map((order) => {
                 const badge = STATUS_BADGE[order.status] ?? {
                   label: order.status,
-                  className: 'bg-gray-100 text-gray-800',
+                  className: 'bg-zinc-200 text-zinc-800',
                 };
                 const isBusy = busyId === order.id;
 
                 return (
                   <div
                     key={order.id}
-                    className="bg-white rounded-2xl border border-espresso-100 p-4 shadow-sm space-y-3"
+                    className="liquid-glass rounded-3xl p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-espresso-900">
+                        <span className="font-bold text-sm text-zinc-950">
                           {shortOrderCode(order.id)}
                         </span>
                         {order.tableNumber && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-espresso-900 text-[11px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full liquid-pill text-zinc-950 text-[11px] font-bold">
                             Meja {order.tableNumber}
                           </span>
                         )}
-                        <span className="text-xs text-espresso-500">
+                        <span className="text-xs text-zinc-500">
                           {order.customerName || 'Guest'}
                         </span>
                       </div>
@@ -223,20 +229,20 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-espresso-800 border-y border-espresso-100 py-2.5">
+                    <div className="space-y-1 text-xs text-zinc-800 border-y border-black/10 py-2.5">
                       {(order.items ?? []).map((item) => (
                         <div key={item.id} className="flex justify-between">
                           <span>
                             <strong>{item.qty}×</strong>{' '}
                             {item.menuName || 'Menu'}
                             {item.note ? (
-                              <span className="text-espresso-500">
+                              <span className="text-zinc-500">
                                 {' '}
                                 ({item.note})
                               </span>
                             ) : null}
                           </span>
-                          <span className="text-espresso-600">
+                          <span className="text-zinc-600">
                             {formatRupiah(item.price * item.qty)}
                           </span>
                         </div>
@@ -244,9 +250,9 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <span className="text-xs text-espresso-500">
+                      <span className="text-xs text-zinc-500">
                         Bayar {formatTime(order.paidAt)} ·{' '}
-                        <strong className="text-espresso-900">
+                        <strong className="text-zinc-950">
                           {formatRupiah(order.total)}
                         </strong>
                       </span>
@@ -260,7 +266,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                             onClick={() =>
                               handleAdvanceStatus(order.id, 'diproses')
                             }
-                            className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-60"
+                            className="px-3.5 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
                           >
                             Mulai Proses
                           </button>
@@ -272,7 +278,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                             onClick={() =>
                               handleAdvanceStatus(order.id, 'siap')
                             }
-                            className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 disabled:opacity-60"
+                            className="px-3.5 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
                           >
                             Tandai Siap
                           </button>
@@ -284,7 +290,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                             onClick={() =>
                               handleAdvanceStatus(order.id, 'selesai')
                             }
-                            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-60 flex items-center gap-1"
+                            className="px-3.5 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60 flex items-center gap-1"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Selesai
@@ -303,14 +309,14 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
         {canConfirmPos && (
           <section className="space-y-3">
             <div className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-amber-700" />
-              <h3 className="font-bold text-base text-espresso-900">
+              <CreditCard className="w-5 h-5 text-zinc-900" />
+              <h3 className="font-bold text-base text-zinc-950">
                 Pembayaran Tertunda di Kasir ({pendingPayments.length})
               </h3>
             </div>
 
             {pendingPayments.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-espresso-100 p-8 text-center text-xs text-espresso-500">
+              <div className="liquid-glass rounded-3xl p-8 text-center text-xs text-zinc-500">
                 Tidak ada pesanan menunggu konfirmasi pembayaran.
               </div>
             ) : (
@@ -322,28 +328,28 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                   return (
                     <div
                       key={order.id}
-                      className="bg-white rounded-2xl border border-amber-200/80 p-4 shadow-sm space-y-3"
+                      className="liquid-glass rounded-3xl p-4 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-espresso-900">
+                          <span className="font-bold text-sm text-zinc-950">
                             {shortOrderCode(order.id)}
                           </span>
                           {order.tableNumber && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-espresso-900 text-[11px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full liquid-pill text-zinc-950 text-[11px] font-bold">
                               Meja {order.tableNumber}
                             </span>
                           )}
-                          <span className="text-xs text-espresso-600">
+                          <span className="text-xs text-zinc-600">
                             {order.customerName || 'Guest'}
                           </span>
                         </div>
-                        <span className="font-bold text-sm text-espresso-900">
+                        <span className="font-bold text-sm text-zinc-950">
                           {formatRupiah(order.total)}
                         </span>
                       </div>
 
-                      <div className="text-xs text-espresso-600 space-y-0.5">
+                      <div className="text-xs text-zinc-600 space-y-0.5">
                         {(order.items ?? []).map((item) => (
                           <div key={item.id}>
                             {item.qty}× {item.menuName || 'Menu'}
@@ -351,7 +357,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                         ))}
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-espresso-100">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/10">
                         <select
                           value={selectedMethod}
                           onChange={(e) =>
@@ -360,7 +366,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                               [order.id]: e.target.value as PaymentMethod,
                             }))
                           }
-                          className="rounded-xl border border-espresso-200 px-2.5 py-1.5 text-xs bg-white"
+                          className="rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
                         >
                           <option value="cash">Cash (Tunai)</option>
                           <option value="qris">QRIS</option>
@@ -374,7 +380,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleVoid(order.id)}
-                            className="px-3 py-1.5 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 disabled:opacity-60 flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-xl border border-black/15 text-zinc-700 text-xs font-semibold hover:bg-black/5 disabled:opacity-60 flex items-center gap-1"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             Batal
@@ -383,7 +389,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleConfirmPayment(order.id)}
-                            className="px-3.5 py-1.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 disabled:opacity-60"
+                            className="px-3.5 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
                           >
                             Konfirmasi Bayar
                           </button>
