@@ -102,6 +102,9 @@ export class MidtransService {
     }
 
     const authHeader = `Basic ${Buffer.from(`${this.getServerKey()}:`).toString('base64')}`;
+    const acquirer =
+      this.configService.get<string>('MIDTRANS_QRIS_ACQUIRER')?.trim() ||
+      (this.isProductionMode() ? 'gopay' : 'airpay shopee');
     const body = {
       payment_type: 'qris',
       transaction_details: {
@@ -109,7 +112,7 @@ export class MidtransService {
         gross_amount: Math.round(input.amount),
       },
       qris: {
-        acquirer: 'gopay',
+        acquirer,
       },
       custom_expiry: {
         expiry_duration: input.timeoutMinutes,
