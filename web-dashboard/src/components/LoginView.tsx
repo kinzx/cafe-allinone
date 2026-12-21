@@ -8,8 +8,8 @@ interface LoginViewProps {
 }
 
 export function LoginView({ onSuccess }: LoginViewProps) {
-  const [phone, setPhone] = useState('081100000001');
-  const [pin, setPin] = useState('123456');
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +53,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                placeholder="081100000001"
+                placeholder="08xxxxxxxxxx"
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/80 border border-black/10 text-sm text-zinc-950 focus:outline-none focus:ring-2 focus:ring-zinc-900"
               />
             </div>
@@ -93,14 +93,6 @@ export function LoginView({ onSuccess }: LoginViewProps) {
             Masuk Dashboard
           </button>
         </form>
-
-        <div className="mt-6 p-3.5 rounded-2xl bg-black/[0.03] border border-black/[0.07] text-[11px] text-zinc-600 space-y-1">
-          <p className="font-semibold text-zinc-900">
-            Akun Seed Default (PIN: 123456):
-          </p>
-          <p>Owner: 081100000001 · Manager: 081100000002</p>
-          <p>Kasir: 081100000003 · Barista: 081100000004</p>
-        </div>
       </div>
     </div>
   );

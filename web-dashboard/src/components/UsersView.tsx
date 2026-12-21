@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, UserPlus } from 'lucide-react';
+import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { User, UserRole } from '../lib/types';
 
-export function UsersView() {
+interface UsersViewProps {
+  currentUser: User;
+}
+
+export function UsersView({ currentUser }: UsersViewProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const isOwner = currentUser.role === 'owner';
 
   const [name, setName] = useState('');
   const [role, setRole] = useState<UserRole>('barista');
@@ -58,6 +64,24 @@ export function UsersView() {
       await loadUsers();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengubah status');
+    }
+  };
+
+  const handleDelete = async (user: User) => {
+    const confirmed = window.confirm(
+      `Hapus akun "${user.name}" (${user.role}) secara permanen? Riwayat transaksi dan log tetap tersimpan.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(user.id);
+    setError(null);
+    try {
+      await api.deleteUser(user.id);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menghapus akun');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -177,13 +201,31 @@ export function UsersView() {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleActive(u)}
-                    className="px-3 py-1 rounded-xl liquid-pill text-xs font-semibold text-zinc-900 hover:bg-white"
-                  >
-                    {u.active ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(u)}
+                      className="px-3 py-1 rounded-xl liquid-pill text-xs font-semibold text-zinc-900 hover:bg-white"
+                    >
+                      {u.active ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                    {isOwner && u.id !== currentUser.id && (
+                      <button
+                        type="button"
+                        disabled={deletingId === u.id}
+                        onClick={() => handleDelete(u)}
+                        title="Hapus akun (khusus Owner)"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-50"
+                      >
+                        {deletingId === u.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                        Hapus
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

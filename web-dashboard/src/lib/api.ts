@@ -317,4 +317,8 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteUser: (id: string) =>
+    apiRequest<{ id: string; deleted: boolean }>(`/users/${id}`, {
+      method: 'DELETE',
+    }),
 };

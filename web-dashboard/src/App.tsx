@@ -271,7 +271,9 @@ export default function App() {
         {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
         {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
         {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
-        {activeTab === 'users' && isManagerOrOwner && <UsersView />}
+        {activeTab === 'users' && isManagerOrOwner && (
+          <UsersView currentUser={user} />
+        )}
       </main>
     </div>
   );

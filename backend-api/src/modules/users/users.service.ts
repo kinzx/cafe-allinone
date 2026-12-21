@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -147,5 +148,53 @@ export class UsersService {
       }
       throw error;
     }
+  }
+
+  async remove(
+    id: string,
+    actorId: string,
+  ): Promise<{ id: string; deleted: boolean; user: UserEntity }> {
+    if (id === actorId) {
+      throw new BadRequestException(
+        'Tidak dapat menghapus akun yang sedang digunakan',
+      );
+    }
+
+    const existing = await this.findById(id);
+
+    await this.db.withTransaction(async (client) => {
+      // Preserve historical operational records by detaching user references
+      await client.query(
+        'UPDATE stock_movements SET created_by = NULL WHERE created_by = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE orders SET created_by = NULL WHERE created_by = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE shift_assignments SET user_id = NULL WHERE user_id = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE attendance SET user_id = NULL WHERE user_id = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE cash_sessions SET user_id = NULL WHERE user_id = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE expenses SET created_by = NULL WHERE created_by = $1',
+        [id],
+      );
+      await client.query(
+        'UPDATE audit_logs SET user_id = NULL WHERE user_id = $1',
+        [id],
+      );
+      await client.query('DELETE FROM users WHERE id = $1', [id]);
+    });
+
+    return { id, deleted: true, user: existing };
   }
 }
