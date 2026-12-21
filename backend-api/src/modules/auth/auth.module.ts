@@ -7,6 +7,24 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 
+function resolveJwtSecret(configService: ConfigService): string {
+  const secret = configService.get<string>('JWT_SECRET')?.trim();
+  const isProd = configService.get<string>('NODE_ENV') === 'production';
+
+  if (
+    isProd &&
+    (!secret ||
+      secret === 'dev-secret' ||
+      secret === 'change-me-to-random-string')
+  ) {
+    throw new Error(
+      'JWT_SECRET wajib diisi dengan nilai acak yang kuat di mode production',
+    );
+  }
+
+  return secret || 'dev-secret';
+}
+
 @Module({
   imports: [
     UsersModule,
@@ -14,7 +32,7 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET', 'dev-secret'),
+        secret: resolveJwtSecret(configService),
         signOptions: {
           expiresIn: configService.get<string>('JWT_EXPIRES_IN', '7d'),
         },

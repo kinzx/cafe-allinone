@@ -3,53 +3,67 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     color: #09090b;
-    background-color: #efefef;
-    background-image:
-      radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.95) 0%, transparent 42%),
-      radial-gradient(circle at 88% 14%, rgba(212, 212, 216, 0.55) 0%, transparent 40%),
-      radial-gradient(circle at 50% 95%, rgba(24, 24, 27, 0.08) 0%, transparent 48%);
-    background-attachment: fixed;
+    background-color: #f1f1f3;
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Single lightweight GPU layer for ambient backdrop (replaces slow background-attachment: fixed) */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.96) 0%, transparent 44%),
+      radial-gradient(circle at 88% 14%, rgba(212, 212, 216, 0.52) 0%, transparent 40%),
+      radial-gradient(circle at 50% 96%, rgba(24, 24, 27, 0.08) 0%, transparent 48%);
   }
 }
 
 @layer components {
+  /* Fast frosted-glass card for scrollable lists (no expensive per-card backdrop-filter) */
   .liquid-glass {
     background: linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(255, 255, 255, 0.56) 100%
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.8) 100%
     );
-    backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.92);
     box-shadow:
-      0 10px 30px -12px rgba(0, 0, 0, 0.12),
-      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      0 8px 20px -12px rgba(0, 0, 0, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    contain: layout style;
+  }
+
+  /* True blurred liquid glass for floating bars, sticky headers, and modals only */
+  .liquid-glass-blur {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   }
 
   .liquid-glass-dark {
     background: linear-gradient(
       145deg,
-      rgba(24, 24, 27, 0.9) 0%,
-      rgba(9, 9, 11, 0.84) 100%
+      rgba(24, 24, 27, 0.95) 0%,
+      rgba(9, 9, 11, 0.92) 100%
     );
-    backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow:
-      0 16px 36px -12px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      0 12px 28px -12px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   .liquid-pill {
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.85);
     border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 }
 

@@ -54,6 +54,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
   useEffect(() => {
     let mounted = true;
     const loadActive = () => {
+      if (document.hidden) return;
       fetchActiveTableOrders(token)
         .then((orders) => {
           if (mounted) setActiveOrders(orders);
@@ -178,7 +179,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
   return (
     <div className="min-h-screen pb-28 max-w-lg mx-auto">
       {/* Sticky Liquid Glass Header */}
-      <header className="sticky top-0 z-30 bg-white/70 backdrop-blur-2xl border-b border-black/[0.06] shadow-[0_4px_24px_-12px_rgba(0,0,0,0.12)]">
+      <header className="sticky top-0 z-30 liquid-glass-blur shadow-[0_4px_20px_-14px_rgba(0,0,0,0.18)]">
         <div className="px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl liquid-glass-dark text-white flex items-center justify-center">
@@ -342,7 +343,9 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                         <img
                           src={menu.imageUrl}
                           alt={menu.name}
-                          className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-zinc-100 grayscale-[15%]"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-zinc-100"
                         />
                       ) : (
                         <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-zinc-200/80 border border-white flex items-center justify-center shrink-0 text-zinc-800 shadow-inner">
