@@ -1,0 +1,79 @@
+name: Deploy Cafe All-in-One to Server
+
+on:
+  push:
+    branches: [gorgonian, main]
+    paths:
+      - 'backend-api/**'
+      - 'web-customer/**'
+      - 'web-dashboard/**'
+      - 'shared/**'
+      - 'infra/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cafe-allinone
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64, cafe-vm]
+    steps:
+      - name: Update repository on server
+        run: |
+          set -euo pipefail
+          cd /home/cafe/cafe-allinone
+          git fetch origin "${GITHUB_REF_NAME}"
+          git checkout "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+
+      - name: Rebuild and restart updated services
+        run: |
+          set -euo pipefail
+          cd /home/cafe/cafe-allinone/infra
+
+          CHANGED_ALL=false
+          CHANGED_FILES=""
+
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] || [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            CHANGED_ALL=true
+          else
+            if ! CHANGED_FILES=$(git -C /home/cafe/cafe-allinone diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null); then
+              CHANGED_ALL=true
+            elif echo "$CHANGED_FILES" | grep -qE '^(infra/|shared/|\.github/workflows/deploy\.yml)'; then
+              CHANGED_ALL=true
+            fi
+          fi
+
+          if [ "$CHANGED_ALL" = "true" ]; then
+            docker compose --profile cloudflare up -d --build --remove-orphans
+          else
+            SERVICES=""
+            if echo "$CHANGED_FILES" | grep -q '^backend-api/'; then
+              SERVICES="$SERVICES api"
+            fi
+            if echo "$CHANGED_FILES" | grep -q '^web-customer/'; then
+              SERVICES="$SERVICES web-customer"
+            fi
+            if echo "$CHANGED_FILES" | grep -q '^web-dashboard/'; then
+              SERVICES="$SERVICES web-dashboard"
+            fi
+
+            if [ -n "$SERVICES" ]; then
+              docker compose --profile cloudflare up -d --build --no-deps $SERVICES
+            else
+              echo "No service changes detected."
+            fi
+          fi
+
+      - name: Clean up old Docker images and build cache
+        if: always()
+        run: |
+          set -euo pipefail
+          docker container prune -f
+          docker image prune -af
+          docker builder prune -af
+          echo "=== Disk & Docker usage after cleanup ==="
+          df -h /
+          docker system df
