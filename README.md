@@ -20,6 +20,10 @@
 
   Sistem operasional cafe terintegrasi untuk mempercepat order, menjaga akurasi kas & stok, mengelola jadwal shift, dan memantau laporan secara real-time.
 
+  <br /><br />
+
+  <img src="./assets/multi-device-preview.webp" alt="Cafe All-in-One Multi-Device Preview" width="760" />
+
 </div>
 
 ---
