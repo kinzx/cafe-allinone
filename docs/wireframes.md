@@ -63,56 +63,73 @@
 └─────────────────────────────┘
 ```
 
-## 4.4 Android Kasir — POS
+## 4.4 Android Barista — Beranda (Menu Khusus Barista)
+
+> Catatan: Menu Kasir (`POS`, `QR Kasir`, `Sesi Kasir`) kini dipusatkan di **Web Dashboard & Web POS (`web-dashboard/`)**. Aplikasi Android difokuskan untuk **Barista / Staf** per akun.
 
 ```
 ┌──────────────────────────────────────┐
-│ ☰  Kasir · Shift Pagi    🔔 3       │
-├──────────────┬───────────────────────┤
-│ MEJA         │  ORDER                │
-│ [1][2][3]    │  Latte x1   28.000    │
-│ [4][5][6]    │  Americano x2 44.000  │
-│ ...          │  ─────────────────    │
-│ [22]         │  Subtotal 72.000      │
-│              │  Pajak     7.200      │
-│ ● Kosong     │  Total    79.200      │
-│ ● Terisi     │                       │
-│ ● Menunggu   │  [Cash] [QRIS] [Debit]│
-│              │  [   BAYAR   ]        │
-└──────────────┴───────────────────────┘
-```
-
-## 4.5 Android Kasir — Pembayaran Tertunda
-
-```
-┌──────────────────────────────────────┐
-│ ← Pembayaran Tertunda (3)            │
+│ Halo, Budi · Barista           [⎋]  │
 ├──────────────────────────────────────┤
-│ Meja 7 · Andi · Rp 79.200            │
-│  [Konfirmasi Bayar]  [Batal]         │
+│ ┌──────────────────────────────────┐ │
+│ │ SHIFT BERIKUTNYA                 │ │
+│ │ Besok · Shift Pagi (08:00–16:00) │ │
+│ │ 🔔 Pengingat aktif (H-1 & 2 jam) │ │
+│ └──────────────────────────────────┘ │
+│                                      │
+│ [   CLOCK-IN SEKARANG   ]            │
+│                                      │
+│ ┌──────────┐ ┌──────────┐            │
+│ │ Antrian  │ │ Stok     │            │
+│ │ 3 order  │ │ 2 tipis  │            │
+│ └──────────┘ └──────────┘            │
+│                                      │
+│ Checklist Buka Bar: 3/5 selesai  [>] │
+│ Catat Handover Shift             [>] │
 ├──────────────────────────────────────┤
-│ Meja 12 · Sari · Rp 45.000           │
-│  [Konfirmasi Bayar]  [Batal]         │
-├──────────────────────────────────────┤
-│ Meja 3 · Budi · Rp 32.000            │
-│  [Konfirmasi Bayar]  [Batal]         │
+│ [Beranda] [Antrian] [Jadwal] [SOP]   │
 └──────────────────────────────────────┘
 ```
 
-## 4.6 Android Barista — Antrian
+## 4.5 Android Barista — Jadwal Pribadi & Isi Ketersediaan
 
 ```
 ┌──────────────────────────────────────┐
-│ ☰  Barista · Antrian (5)             │
+│ Jadwal Saya · Desember 2026          │
+├──────────────────────────────────────┤
+│ [Kalender Saya] [Isi Ketersediaan]   │
+├──────────────────────────────────────┤
+│ Sen 22 · Pagi (08:00–16:00)  🔔 ON  │
+│ Sel 23 · Libur                       │
+│ Rab 24 · Malam (15:00–23:00) 🔔 ON  │
+│ Kam 25 · Request: Bisa Pagi  ⏳ Menunggu│
+├──────────────────────────────────────┤
+│ [ + Ajukan / Isi Jadwal ]            │
+│                                      │
+│ Pengingat Otomatis:                  │
+│ [x] H-1 (jam 19:00)                  │
+│ [x] 2 jam sebelum shift              │
+├──────────────────────────────────────┤
+│ [Beranda] [Antrian] [Jadwal] [SOP]   │
+└──────────────────────────────────────┘
+```
+
+## 4.6 Android Barista — Antrian Order
+
+```
+┌──────────────────────────────────────┐
+│ Barista · Antrian (3)          🔊   │
 ├──────────────────────────────────────┤
 │ #A12 · Meja 7 · Andi                 │
-│  Latte x1 (less sugar)               │
-│  Americano x2                        │
+│  • Latte x1 (less sugar)             │
+│  • Americano x2                      │
 │  [ DIPROSES ] [ SIAP ] [ SELESAI ]   │
 ├──────────────────────────────────────┤
 │ #A13 · Meja 12 · Sari                │
-│  Cappuccino x1                       │
+│  • Cappuccino x1                     │
 │  [ DIPROSES ] [ SIAP ] [ SELESAI ]   │
+├──────────────────────────────────────┤
+│ [Beranda] [Antrian] [Jadwal] [SOP]   │
 └──────────────────────────────────────┘
 ```
 

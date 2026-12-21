@@ -1,16 +1,18 @@
 # SOP Barista
 
-## 1. Awal Shift
+## 1. Sebelum & Awal Shift
 
-1. Login ke app Android barista.
-2. **Clock-in** di menu Absensi.
-3. Cek **Checklist Buka Cafe**:
+1. Pastikan notifikasi **pengingat shift** aktif di HP (H-1 & 2 jam sebelum shift).
+2. Jika ingin mengajukan jadwal minggu/bulan depan, isi di menu **Jadwal → Isi Ketersediaan** (berbeda per akun).
+3. Login ke app Android barista dengan akun pribadi.
+4. **Clock-in** di Beranda / menu Absensi.
+5. Cek **Checklist Buka Bar**:
    - Mesin espresso menyala & stabil
    - Grinder bersih
    - Stok susu cukup
    - Cup & lid cukup
    - Area bar bersih
-4. Cek **Antrian Order** — pastikan tidak ada order pending dari shift sebelumnya.
+6. Cek **Antrian Order** — pastikan tidak ada order pending dari shift sebelumnya.
 
 ## 2. Terima Order
 
