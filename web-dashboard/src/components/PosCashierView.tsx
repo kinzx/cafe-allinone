@@ -23,6 +23,7 @@ import {
 
 interface PosCashierViewProps {
   cashierName: string;
+  onPaymentSuccess?: (order: Order) => void;
 }
 
 interface CartEntry {
@@ -39,7 +40,10 @@ const PAYMENT_METHODS: { key: PaymentMethod; label: string }[] = [
   { key: 'ewallet', label: 'E-Wallet' },
 ];
 
-export function PosCashierView({ cashierName }: PosCashierViewProps) {
+export function PosCashierView({
+  cashierName,
+  onPaymentSuccess,
+}: PosCashierViewProps) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [tables, setTables] = useState<CafeTable[]>([]);
@@ -170,6 +174,11 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
         ...(paymentMethod === 'cash' && cashTenderedNum >= total
           ? { cashPaid: cashTenderedNum, change: cashTenderedNum - total }
           : {}),
+      });
+      onPaymentSuccess?.({
+        ...order,
+        tableNumber: tableObj?.number ?? order.tableNumber,
+        customerName: customerName.trim() || order.customerName,
       });
 
       setCart({});

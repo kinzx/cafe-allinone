@@ -759,7 +759,7 @@ export class OrdersService {
        FROM orders o
        LEFT JOIN tables t ON t.id = o.table_id
        WHERE o.status IN ('dibayar', 'antrian', 'diproses', 'siap')
-       ORDER BY o.paid_at ASC NULLS LAST, o.created_at ASC`,
+       ORDER BY o.created_at ASC, o.paid_at ASC NULLS LAST`,
     );
     const itemsMap = await this.fetchItemsForOrders(
       res.rows.map((row) => row.id),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Calendar,
+  CheckCircle2,
   Coffee,
   LayoutGrid,
   Loader2,
@@ -15,6 +16,7 @@ import {
   Users,
   UtensilsCrossed,
   Wallet,
+  X,
 } from 'lucide-react';
 import { AuditLogsView } from './components/AuditLogsView';
 import { CashSessionView } from './components/CashSessionView';
@@ -28,7 +30,16 @@ import { StockRecipesView } from './components/StockRecipesView';
 import { TablesQrView } from './components/TablesQrView';
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
-import { User } from './lib/types';
+import { formatRupiah, shortOrderCode } from './lib/format';
+import { Order, User } from './lib/types';
+
+interface PaymentPopupItem {
+  id: string;
+  orderId: string;
+  title: string;
+  subtitle: string;
+  total: number;
+}
 
 type TabKey =
   | 'pos'
@@ -74,7 +85,30 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
   const [liveBadgeCount, setLiveBadgeCount] = useState(0);
+  const [paymentPopups, setPaymentPopups] = useState<PaymentPopupItem[]>([]);
   const prevBadgeRef = useRef<number | null>(null);
+  const seenPaidIdsRef = useRef<Set<string> | null>(null);
+
+  const pushPaymentPopup = (order: Order, sourceLabel?: string) => {
+    const code = shortOrderCode(order.id);
+    const tablePart = order.tableNumber ? `Meja ${order.tableNumber}` : 'Takeaway';
+    const customerPart = order.customerName || 'Guest';
+    const item: PaymentPopupItem = {
+      id: `${order.id}-${Date.now()}`,
+      orderId: order.id,
+      title: sourceLabel || 'Pembayaran Berhasil',
+      subtitle: `${code} · ${tablePart} · ${customerPart}`,
+      total: order.total,
+    };
+    playOrderChime();
+    setPaymentPopups((prev) => {
+      if (prev.some((p) => p.orderId === order.id)) return prev;
+      return [item, ...prev].slice(0, 3);
+    });
+    window.setTimeout(() => {
+      setPaymentPopups((prev) => prev.filter((p) => p.id !== item.id));
+    }, 8000);
+  };
 
   useEffect(() => {
     const token = getStoredToken();
@@ -112,6 +146,18 @@ export default function App() {
         ]);
         if (!mounted) return;
         const count = queue.length + pending.length;
+
+        if (seenPaidIdsRef.current === null) {
+          seenPaidIdsRef.current = new Set(queue.map((o) => o.id));
+        } else {
+          for (const order of queue) {
+            if (!seenPaidIdsRef.current.has(order.id)) {
+              seenPaidIdsRef.current.add(order.id);
+              pushPaymentPopup(order, 'Pembayaran Berhasil · Masuk Antrian');
+            }
+          }
+        }
+
         if (prevBadgeRef.current !== null && count > prevBadgeRef.current) {
           playOrderChime();
         }
@@ -134,6 +180,8 @@ export default function App() {
     setStoredToken(null);
     setUser(null);
     prevBadgeRef.current = null;
+    seenPaidIdsRef.current = null;
+    setPaymentPopups([]);
     setLiveBadgeCount(0);
     setActiveTab('pos');
   };
@@ -307,9 +355,23 @@ export default function App() {
           </div>
         )}
         {activeTab === 'pos' && canUsePos && (
-          <PosCashierView cashierName={user.name} />
+          <PosCashierView
+            cashierName={user.name}
+            onPaymentSuccess={(order) => {
+              seenPaidIdsRef.current?.add(order.id);
+              pushPaymentPopup(order, 'Pembayaran POS Berhasil');
+            }}
+          />
         )}
-        {activeTab === 'orders' && <LiveOrdersView role={user.role} />}
+        {activeTab === 'orders' && (
+          <LiveOrdersView
+            role={user.role}
+            onPaymentConfirmed={(order) => {
+              seenPaidIdsRef.current?.add(order.id);
+              pushPaymentPopup(order, 'Pembayaran Kasir Dikonfirmasi');
+            }}
+          />
+        )}
         {activeTab === 'cash' && canUsePos && <CashSessionView />}
         {activeTab === 'menus' && <MenusView role={user.role} />}
         {activeTab === 'tables' && <TablesQrView role={user.role} />}
@@ -321,6 +383,60 @@ export default function App() {
           <UsersView currentUser={user} />
         )}
       </main>
+
+      {/* Payment Success Popup Notifications */}
+      {paymentPopups.length > 0 && (
+        <div
+          className="fixed top-4 right-4 z-50 flex flex-col gap-2.5 w-[min(92vw,340px)] pointer-events-none"
+          aria-live="polite"
+        >
+          {paymentPopups.map((popup) => (
+            <div
+              key={popup.id}
+              className="pointer-events-auto liquid-glass-dark text-white rounded-2xl p-4 shadow-2xl border border-white/15 flex items-start gap-3"
+            >
+              <div className="w-9 h-9 rounded-xl bg-white text-zinc-950 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold leading-tight">{popup.title}</p>
+                <p className="text-[11px] text-zinc-300 mt-0.5 truncate">
+                  {popup.subtitle}
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-white">
+                    {formatRupiah(popup.total)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('orders');
+                      setPaymentPopups((prev) =>
+                        prev.filter((p) => p.id !== popup.id),
+                      );
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white text-zinc-950 text-[10px] font-bold hover:bg-zinc-200 transition"
+                  >
+                    Lihat Antrian
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPaymentPopups((prev) =>
+                    prev.filter((p) => p.id !== popup.id),
+                  )
+                }
+                aria-label="Tutup pemberitahuan"
+                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

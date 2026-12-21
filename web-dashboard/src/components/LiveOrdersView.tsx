@@ -14,6 +14,7 @@ import { Order, PaymentMethod, UserRole } from '../lib/types';
 
 interface LiveOrdersViewProps {
   role: UserRole;
+  onPaymentConfirmed?: (order: Order) => void;
 }
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
@@ -29,7 +30,10 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   },
 };
 
-export function LiveOrdersView({ role }: LiveOrdersViewProps) {
+export function LiveOrdersView({
+  role,
+  onPaymentConfirmed,
+}: LiveOrdersViewProps) {
   const canConfirmPos =
     role === 'owner' || role === 'manager' || role === 'kasir';
 
@@ -91,7 +95,13 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
     setError(null);
     try {
       const method = payMethodMap[orderId] ?? 'cash';
-      await api.confirmPayment(orderId, method);
+      const confirmed = await api.confirmPayment(orderId, method);
+      const matched = pendingPayments.find((o) => o.id === orderId);
+      onPaymentConfirmed?.({
+        ...confirmed,
+        tableNumber: confirmed.tableNumber ?? matched?.tableNumber ?? null,
+        customerName: confirmed.customerName ?? matched?.customerName ?? null,
+      });
       await loadData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal konfirmasi bayar');
@@ -188,6 +198,9 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
             <h3 className="font-bold text-base text-zinc-950">
               Antrian Barista ({queue.length})
             </h3>
+            <span className="text-[11px] text-zinc-500 font-medium">
+              · FIFO (terdahulu dulu)
+            </span>
           </div>
 
           {queue.length === 0 ? (
@@ -196,20 +209,32 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
             </div>
           ) : (
             <div className="space-y-3">
-              {queue.map((order) => {
+              {queue.map((order, index) => {
                 const badge = STATUS_BADGE[order.status] ?? {
                   label: order.status,
                   className: 'bg-zinc-200 text-zinc-800',
                 };
                 const isBusy = busyId === order.id;
+                const isFirst = index === 0;
 
                 return (
                   <div
                     key={order.id}
-                    className="liquid-glass rounded-3xl p-4 space-y-3"
+                    className={`liquid-glass rounded-3xl p-4 space-y-3 ${
+                      isFirst ? 'ring-2 ring-zinc-950/80' : ''
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            isFirst
+                              ? 'bg-zinc-950 text-white'
+                              : 'bg-black/[0.06] text-zinc-700'
+                          }`}
+                        >
+                          {isFirst ? '#1 Prioritas' : `#${index + 1}`}
+                        </span>
                         <span className="font-bold text-sm text-zinc-950">
                           {shortOrderCode(order.id)}
                         </span>
@@ -251,7 +276,8 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
 
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <span className="text-xs text-zinc-500">
-                        Bayar {formatTime(order.paidAt)} ·{' '}
+                        Pesan {formatTime(order.createdAt)} · Bayar{' '}
+                        {formatTime(order.paidAt)} ·{' '}
                         <strong className="text-zinc-950">
                           {formatRupiah(order.total)}
                         </strong>
@@ -321,7 +347,7 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
               </div>
             ) : (
               <div className="space-y-3">
-                {pendingPayments.map((order) => {
+                {pendingPayments.map((order, index) => {
                   const isBusy = busyId === order.id;
                   const selectedMethod = payMethodMap[order.id] ?? 'cash';
 
@@ -331,7 +357,10 @@ export function LiveOrdersView({ role }: LiveOrdersViewProps) {
                       className="liquid-glass rounded-3xl p-4 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-full bg-black/[0.06] text-zinc-700 text-[11px] font-bold">
+                            #{index + 1}
+                          </span>
                           <span className="font-bold text-sm text-zinc-950">
                             {shortOrderCode(order.id)}
                           </span>
