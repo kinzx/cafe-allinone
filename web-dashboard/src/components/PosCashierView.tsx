@@ -469,7 +469,7 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
 
       {/* Thermal Receipt Print Modal */}
       {receiptOrder && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 relative">
             <button
               type="button"
