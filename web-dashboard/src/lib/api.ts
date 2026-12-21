@@ -172,6 +172,7 @@ export const api = {
     name: string;
     description?: string;
     price: number;
+    imageUrl?: string;
     active?: boolean;
   }) =>
     apiRequest<MenuItem>('/menus', {
@@ -185,6 +186,7 @@ export const api = {
       name: string;
       description: string;
       price: number;
+      imageUrl: string | null;
       active: boolean;
     }>,
   ) =>

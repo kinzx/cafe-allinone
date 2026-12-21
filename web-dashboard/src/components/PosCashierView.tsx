@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  Coffee,
   Loader2,
   Minus,
   Plus,
@@ -12,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { getCategoryIcon } from '../lib/categoryIcon';
 import { formatRupiah, shortOrderCode } from '../lib/format';
 import {
   CafeTable,
@@ -239,20 +239,24 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
               >
                 Semua
               </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
-                    selectedCategoryId === cat.id
-                      ? 'liquid-glass-dark text-white'
-                      : 'liquid-pill text-zinc-700 hover:bg-white'
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              ))}
+              {categories.map((cat) => {
+                const CatIcon = getCategoryIcon(cat.name);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                      selectedCategoryId === cat.id
+                        ? 'liquid-glass-dark text-white'
+                        : 'liquid-pill text-zinc-700 hover:bg-white'
+                    }`}
+                  >
+                    <CatIcon className="w-3.5 h-3.5" />
+                    {cat.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -260,6 +264,9 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {filteredMenus.map((menu) => {
               const inCart = cart[menu.id];
+              const catName =
+                categories.find((c) => c.id === menu.categoryId)?.name ?? '';
+              const CatIcon = getCategoryIcon(catName);
               return (
                 <button
                   key={menu.id}
@@ -273,8 +280,17 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
                     </span>
                   )}
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-black/[0.04] border border-black/[0.06] flex items-center justify-center shrink-0 text-zinc-800">
-                      <Coffee className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-xl bg-black/[0.04] border border-black/[0.06] overflow-hidden flex items-center justify-center shrink-0 text-zinc-800">
+                      {menu.imageUrl ? (
+                        <img
+                          src={menu.imageUrl}
+                          alt={menu.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <CatIcon className="w-5 h-5" />
+                      )}
                     </div>
                     <div className="min-w-0 pr-6">
                       <p className="font-semibold text-sm text-zinc-950 leading-snug">
