@@ -41,7 +41,7 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 - [x] Module **Shifts & Attendance** (`GET/POST /v1/shifts`, `POST /v1/shifts/:id/assign`, `POST /v1/attendance/clock-in`, `POST /v1/attendance/clock-out`)
 - [x] Module **Reports** (`GET /v1/reports/daily`, `GET /v1/reports/shift/:shiftId`)
 - [x] Module **Sync** (`POST /v1/sync/batch` idempotent)
-- [ ] Auto-cancel timeout 15 menit (cron scheduler) & export Excel/PDF
+- [x] Auto-cancel timeout 15 menit (`OrderTimeoutService` scheduler), pengingat shift otomatis (`ShiftReminderService` + `GET /v1/shifts/reminders`), Audit Log (`GET /v1/audit-logs`), dan export Excel/PDF/CSV di `web-dashboard/`
 
 ---
 

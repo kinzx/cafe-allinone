@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health.controller';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BaristaModule } from './modules/barista/barista.module';
 import { CashModule } from './modules/cash/cash.module';
@@ -22,6 +23,7 @@ import { UsersModule } from './modules/users/users.module';
     }),
     DatabaseModule,
     EventsModule,
+    AuditModule,
     AuthModule,
     UsersModule,
     TablesModule,

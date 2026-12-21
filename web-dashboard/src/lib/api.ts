@@ -1,5 +1,6 @@
 import {
   AttendanceRecord,
+  AuditLogEntry,
   CafeTable,
   CashSession,
   DailyReport,
@@ -284,6 +285,10 @@ export const api = {
     apiRequest<DailyReport>(
       date ? `/reports/daily?date=${encodeURIComponent(date)}` : '/reports/daily',
     ),
+
+  // Audit Logs
+  getAuditLogs: (limit = 100) =>
+    apiRequest<AuditLogEntry[]>(`/audit-logs?limit=${limit}`),
 
   // Users
   getUsers: () => apiRequest<User[]>('/users'),

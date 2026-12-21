@@ -8,11 +8,13 @@ import {
   LogOut,
   Package,
   QrCode,
+  ShieldCheck,
   ShoppingBag,
   Users,
   UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
+import { AuditLogsView } from './components/AuditLogsView';
 import { CashSessionView } from './components/CashSessionView';
 import { LiveOrdersView } from './components/LiveOrdersView';
 import { LoginView } from './components/LoginView';
@@ -35,6 +37,7 @@ type TabKey =
   | 'stock'
   | 'shifts'
   | 'reports'
+  | 'audit'
   | 'users';
 
 function playOrderChime(): void {
@@ -179,6 +182,12 @@ export default function App() {
       icon: BarChart3,
       show: isManagerOrOwner,
     },
+    {
+      key: 'audit',
+      label: 'Audit Log',
+      icon: ShieldCheck,
+      show: isManagerOrOwner,
+    },
     { key: 'users', label: 'Karyawan', icon: Users, show: isManagerOrOwner },
   ];
 
@@ -261,6 +270,7 @@ export default function App() {
         {activeTab === 'stock' && <StockRecipesView role={user.role} />}
         {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
         {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
+        {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
         {activeTab === 'users' && isManagerOrOwner && <UsersView />}
       </main>
     </div>

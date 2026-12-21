@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Loader2, RefreshCw } from 'lucide-react';
+import { Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatRupiah } from '../lib/format';
 import { DailyReport } from '../lib/types';
@@ -62,6 +62,59 @@ export function ReportsView() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportExcel = () => {
+    if (!report) return;
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8" /></head>
+      <body>
+        <h2>Laporan Harian Cafe All-in-One (${report.date})</h2>
+        <table border="1" cellpadding="6">
+          <tr><th>Metrik</th><th>Nilai</th></tr>
+          <tr><td>Transaksi Lunas</td><td>${report.transactions}</td></tr>
+          <tr><td>Omzet Kotor</td><td>${report.grossRevenue}</td></tr>
+          <tr><td>Pengeluaran</td><td>${report.totalExpenses}</td></tr>
+          <tr><td>Omzet Bersih</td><td>${report.netRevenue}</td></tr>
+          <tr><td>Selisih Kas</td><td>${report.cashDiffTotal}</td></tr>
+        </table>
+        <br />
+        <h3>Pembayaran per Metode</h3>
+        <table border="1" cellpadding="6">
+          <tr><th>Metode</th><th>Jumlah</th><th>Total</th></tr>
+          ${report.paymentsByMethod
+            .map(
+              (p) =>
+                `<tr><td>${p.method.toUpperCase()}</td><td>${p.count}</td><td>${p.total}</td></tr>`,
+            )
+            .join('')}
+        </table>
+        <br />
+        <h3>Top 5 Menu Terlaris</h3>
+        <table border="1" cellpadding="6">
+          <tr><th>Menu</th><th>Qty</th><th>Omzet</th></tr>
+          ${report.topMenus
+            .map(
+              (m) =>
+                `<tr><td>${m.name}</td><td>${m.qtySold}</td><td>${m.revenue}</td></tr>`,
+            )
+            .join('')}
+        </table>
+      </body>
+      </html>
+    `;
+    const blob = new Blob([html], {
+      type: 'application/vnd.ms-excel;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `laporan-cafe-${report.date}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -92,11 +145,29 @@ export function ReportsView() {
           <button
             type="button"
             disabled={!report}
+            onClick={handleExportExcel}
+            className="px-3.5 py-2 rounded-xl liquid-pill text-zinc-950 text-xs font-semibold hover:bg-white flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Excel
+          </button>
+          <button
+            type="button"
+            disabled={!report}
+            onClick={() => window.print()}
+            className="px-3.5 py-2 rounded-xl liquid-pill text-zinc-950 text-xs font-semibold hover:bg-white flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            PDF
+          </button>
+          <button
+            type="button"
+            disabled={!report}
             onClick={handleExportCsv}
             className="px-3.5 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center gap-1.5 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            Export CSV
+            CSV
           </button>
         </div>
       </div>
@@ -114,7 +185,7 @@ export function ReportsView() {
         </div>
       ) : (
         report && (
-          <>
+          <div id="report-print-area" className="space-y-6">
             {/* KPI Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="liquid-glass-dark text-white rounded-3xl p-5">
@@ -221,7 +292,7 @@ export function ReportsView() {
                 )}
               </section>
             </div>
-          </>
+          </div>
         )
       )}
     </div>

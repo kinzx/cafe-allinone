@@ -71,4 +71,17 @@
     border: none !important;
     padding: 4mm !important;
   }
+  #report-print-area,
+  #report-print-area * {
+    visibility: visible;
+  }
+  #report-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 12mm !important;
+  }
 }

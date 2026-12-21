@@ -23,12 +23,21 @@ import {
   ClockOutDto,
   CreateShiftDto,
 } from './dto/shift.dto';
+import { ShiftReminderService } from './shift-reminder.service';
 import { ShiftsService } from './shifts.service';
 
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ShiftsController {
-  constructor(private readonly shiftsService: ShiftsService) {}
+  constructor(
+    private readonly shiftsService: ShiftsService,
+    private readonly shiftReminderService: ShiftReminderService,
+  ) {}
+
+  @Get('shifts/reminders')
+  getUpcomingReminders() {
+    return this.shiftReminderService.getUpcomingReminders();
+  }
 
   @Get('shifts')
   listShifts(@Query('month') month?: string) {

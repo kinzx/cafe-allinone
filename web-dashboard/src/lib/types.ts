@@ -169,3 +169,15 @@ export interface DailyReport {
   paymentsByMethod: { method: string; count: number; total: number }[];
   topMenus: { menuId: string; name: string; qtySold: number; revenue: number }[];
 }
+
+export interface AuditLogEntry {
+  id: string;
+  userId: string | null;
+  userName: string | null;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  createdAt: string;
+}
