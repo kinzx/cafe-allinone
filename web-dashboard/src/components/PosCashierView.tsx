@@ -211,9 +211,9 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_270px] md:grid-cols-[minmax(0,1fr)_290px] lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
         {/* Left: Table Selector + Search + Menu Grid */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* Search + Category Pills */}
           <div className="liquid-glass rounded-3xl p-4 space-y-3">
             <div className="relative">
@@ -301,8 +301,8 @@ export function PosCashierView({ cashierName }: PosCashierViewProps) {
           </div>
         </div>
 
-        {/* Right: Dark Liquid Glass Checkout Cart */}
-        <aside className="lg:col-span-5 xl:col-span-4 liquid-glass-dark text-white rounded-3xl p-5 space-y-4 lg:sticky lg:top-6">
+        {/* Right: Dark Liquid Glass Checkout Cart Sidebar */}
+        <aside className="liquid-glass-dark text-white rounded-3xl p-4 space-y-3.5 sm:sticky sm:top-4 sm:max-h-[calc(100vh-2rem)] sm:overflow-y-auto">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <h3 className="font-bold text-sm flex items-center gap-2">
               <ShoppingBag className="w-4 h-4" />

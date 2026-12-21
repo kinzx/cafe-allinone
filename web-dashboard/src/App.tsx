@@ -7,6 +7,8 @@ import {
   Loader2,
   LogOut,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   ShieldCheck,
   ShoppingBag,
@@ -68,6 +70,9 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('pos');
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
   const [liveBadgeCount, setLiveBadgeCount] = useState(0);
   const prevBadgeRef = useRef<number | null>(null);
 
@@ -193,73 +198,114 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Dark Liquid Glass Sidebar */}
-      <aside className="w-full md:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-4 md:rounded-3xl">
-        <div className="p-5 flex items-center gap-3 border-b border-white/10">
-          <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center">
-            <Coffee className="w-5 h-5" />
+      {/* Dark Liquid Glass Sidebar (Collapsible) */}
+      {sidebarOpen && (
+        <aside className="w-full md:w-60 lg:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-3 lg:m-4 md:rounded-3xl md:sticky md:top-4 md:max-h-[calc(100vh-2rem)]">
+          <div className="p-4 flex items-center justify-between gap-2 border-b border-white/10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                <Coffee className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-bold text-sm tracking-tight leading-tight truncate">
+                  Cafe All-in-One
+                </h1>
+                <p className="text-[11px] text-zinc-400 capitalize truncate">
+                  {user.name} · {user.role}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              title="Tutup Sidebar"
+              aria-label="Tutup Sidebar"
+              className="p-1.5 rounded-xl text-zinc-400 hover:bg-white/10 hover:text-white transition shrink-0"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
           </div>
-          <div>
-            <h1 className="font-bold text-sm tracking-tight leading-tight">
-              Cafe All-in-One
-            </h1>
-            <p className="text-[11px] text-zinc-400 capitalize">
-              {user.name} · {user.role}
-            </p>
-          </div>
-        </div>
 
-        <nav className="p-3 flex md:flex-col gap-1.5 overflow-x-auto flex-1">
-          {navItems
-            .filter((item) => item.show)
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
-                    isActive
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {item.label}
-                  </span>
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span
-                      className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                        isActive
-                          ? 'bg-zinc-950 text-white'
-                          : 'bg-white text-zinc-950'
-                      }`}
-                    >
-                      {item.badge}
+          <nav className="p-3 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-y-auto flex-1">
+            {navItems
+              .filter((item) => item.show)
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.key);
+                      if (window.innerWidth < 1024) setSidebarOpen(false);
+                    }}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
+                      isActive
+                        ? 'bg-white text-zinc-950 shadow-sm'
+                        : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      {item.label}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-        </nav>
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span
+                        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                          isActive
+                            ? 'bg-zinc-950 text-white'
+                            : 'bg-white text-zinc-950'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+          </nav>
 
-        <div className="p-3 border-t border-white/10">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition"
-          >
-            <LogOut className="w-4 h-4" />
-            Keluar
-          </button>
-        </div>
-      </aside>
+          <div className="p-3 border-t border-white/10">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition"
+            >
+              <LogOut className="w-4 h-4" />
+              Keluar
+            </button>
+          </div>
+        </aside>
+      )}
 
       {/* Main Content */}
-      <main className="flex-1 p-5 md:p-8 max-w-6xl w-full mx-auto">
+      <main
+        className={`flex-1 min-w-0 p-4 md:p-5 w-full mx-auto ${
+          activeTab === 'pos' ? 'max-w-none' : 'max-w-6xl'
+        }`}
+      >
+        {!sidebarOpen && (
+          <div className="mb-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              title="Buka Menu Sidebar"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 transition"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+              Menu
+              {liveBadgeCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-zinc-950 text-[10px] font-bold flex items-center justify-center">
+                  {liveBadgeCount}
+                </span>
+              )}
+            </button>
+            <span className="text-xs text-zinc-500 capitalize">
+              {user.name} · {user.role}
+            </span>
+          </div>
+        )}
         {activeTab === 'pos' && canUsePos && (
           <PosCashierView cashierName={user.name} />
         )}
