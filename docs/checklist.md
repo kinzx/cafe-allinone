@@ -48,14 +48,14 @@ Dokumen ini melacak status pengerjaan proyek dari fondasi hingga rilis MVP.
 ## 3. Aplikasi Klien (Dalam Pengerjaan)
 - [x] **Web Customer (`web-customer/`)** — Scan QR meja (`/m/:token`), daftar menu & pencarian, cart + catatan item, checkout QRIS/kasir, pantau status order auto-refresh (`/m/:token/order/:orderId`)
 - [x] **Web Dashboard & Web POS (`web-dashboard/`)** — Tema hitam-putih liquid glass lengkap: POS Kasir manual + hitung kembalian + cetak struk 58mm, Antrian Barista & Konfirmasi QR dengan badge + bunyi notifikasi, Sesi Kasir (buka/tutup shift & pengeluaran), Menu & Harga, Meja & QR (dinamis + ruang rapat), Stok & Resep (alert kritis + mutasi + resep), Shift & Absensi (clock-in/out), Laporan Omzet Harian + Export Excel/PDF/CSV, Audit Log, dan Manajemen Karyawan (hapus akun khusus Owner)
-- [~] **Android Barista App (`android-pos/` — pivot dari POS Kasir ke App Khusus Barista)**
-  - Sudah ada (basis awal): Kotlin + Jetpack Compose (hitam-putih liquid glass), Login PIN, Antrian barista + Socket.io real-time, Room offline + WorkManager, GitHub Actions APK build
-  - Perlu dirombak sesuai PRD v1.1:
-    - [ ] Sembunyikan/arsipkan tab Kasir (`POS`, `QR Kasir`, `Kasir`) dan ganti menu awal menjadi **Beranda khusus Barista**
-    - [ ] Fitur **Jadwal Shift Pribadi** per akun + **Isi Ketersediaan / Request Jadwal**
-    - [ ] **Pengingat Shift Otomatis** (notifikasi lokal di HP H-1 & 2 jam sebelum shift)
-    - [ ] **Absensi Clock-In / Clock-Out** langsung dari Beranda
-    - [ ] Tab **Bar & SOP** (resep cepat minuman, catat stok habis/waste, checklist buka/tutup bar, handover)
+- [x] **Android Barista App (`android-pos/` — pivot dari POS Kasir ke App Khusus Barista)**
+  - Basis: Kotlin + Jetpack Compose (hitam-putih liquid glass), Login PIN (tanpa default pre-fill), Antrian barista + Socket.io real-time, Room offline + WorkManager, GitHub Actions APK build
+  - Fitur Barista v1.1 (selesai):
+    - [x] Ganti menu bawah ke 4 tab khusus Barista (**Beranda**, **Antrian**, **Jadwal**, **Bar & SOP**)
+    - [x] Fitur **Jadwal Shift Pribadi** per akun + **Isi Ketersediaan / Request Jadwal** (`GET /v1/shifts/my`, `GET/POST/DELETE /v1/shifts/requests`)
+    - [x] **Pengingat Shift Otomatis** (notifikasi lokal WorkManager H-1 pukul 19:00 & 2 jam sebelum shift)
+    - [x] **Absensi Clock-In / Clock-Out** langsung dari Beranda (`GET /v1/attendance/current`)
+    - [x] Tab **Bar & SOP** (resep cepat minuman, catat stok habis/waste, checklist buka/tutup bar & handover `/v1/barista/handovers`)
 
 ---
 

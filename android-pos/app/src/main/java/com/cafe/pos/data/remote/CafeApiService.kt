@@ -1,10 +1,12 @@
 package com.cafe.pos.data.remote
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface CafeApiService {
     @POST("auth/login")
@@ -42,6 +44,48 @@ interface CafeApiService {
         @Path("orderId") orderId: String,
         @Body body: UpdateBaristaStatusRequest,
     ): OrderDto
+
+    @GET("barista/handovers")
+    suspend fun getHandovers(@Query("limit") limit: Int = 15): List<HandoverDto>
+
+    @POST("barista/handovers")
+    suspend fun createHandover(@Body body: CreateHandoverRequest): HandoverDto
+
+    @GET("shifts/my")
+    suspend fun getMyShifts(@Query("month") month: String? = null): List<ShiftDto>
+
+    @GET("shifts/requests")
+    suspend fun getShiftRequests(@Query("month") month: String? = null): List<ShiftRequestDto>
+
+    @POST("shifts/requests")
+    suspend fun createShiftRequest(@Body body: CreateShiftRequestBody): ShiftRequestDto
+
+    @DELETE("shifts/requests/{id}")
+    suspend fun deleteShiftRequest(@Path("id") id: String): Map<String, Any>
+
+    @GET("attendance/current")
+    suspend fun getCurrentAttendance(): AttendanceDto?
+
+    @POST("attendance/clock-in")
+    suspend fun clockIn(@Body body: ClockRequest): AttendanceDto
+
+    @POST("attendance/clock-out")
+    suspend fun clockOut(@Body body: ClockRequest): AttendanceDto
+
+    @GET("ingredients")
+    suspend fun getIngredients(): List<IngredientDto>
+
+    @GET("stock/alerts")
+    suspend fun getStockAlerts(): List<IngredientDto>
+
+    @POST("ingredients/{id}/movements")
+    suspend fun recordStockMovement(
+        @Path("id") id: String,
+        @Body body: StockMovementRequest,
+    ): IngredientDto
+
+    @GET("recipes/{menuId}")
+    suspend fun getRecipesByMenu(@Path("menuId") menuId: String): List<RecipeItemDto>
 
     @GET("pos/cash-sessions/current")
     suspend fun getCurrentCashSession(): CashSessionDto?

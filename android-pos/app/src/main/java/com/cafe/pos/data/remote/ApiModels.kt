@@ -124,3 +124,83 @@ data class SyncBatchResponse(
     val synced: Int,
     val duplicates: Int,
 )
+
+data class ShiftDto(
+    val id: String,
+    val date: String,
+    val type: String,
+    val slotCount: Int,
+    val startTime: String,
+    val endTime: String,
+)
+
+data class ShiftRequestDto(
+    val id: String,
+    val userId: String,
+    val userName: String? = null,
+    val date: String,
+    val shiftType: String,
+    val status: String,
+    val note: String? = null,
+)
+
+data class CreateShiftRequestBody(
+    val date: String,
+    val shiftType: String,
+    val note: String? = null,
+)
+
+data class AttendanceDto(
+    val id: String,
+    val userId: String,
+    val shiftId: String? = null,
+    val clockIn: String? = null,
+    val clockOut: String? = null,
+    val note: String? = null,
+)
+
+data class ClockRequest(
+    val shiftId: String? = null,
+    val note: String? = null,
+)
+
+data class IngredientDto(
+    val id: String,
+    val name: String,
+    val unit: String,
+    val stock: Double,
+    val minStock: Double,
+    val active: Boolean = true,
+)
+
+data class StockMovementRequest(
+    val type: String,
+    val qty: Double,
+    val note: String? = null,
+)
+
+data class RecipeItemDto(
+    val id: String,
+    val menuId: String,
+    val ingredientId: String,
+    val ingredientName: String? = null,
+    val unit: String? = null,
+    val qty: Double,
+)
+
+data class HandoverDto(
+    val id: String,
+    val userId: String? = null,
+    val userName: String? = null,
+    val date: String,
+    val shiftType: String,
+    val checklist: List<String> = emptyList(),
+    val note: String? = null,
+    val createdAt: String,
+)
+
+data class CreateHandoverRequest(
+    val shiftType: String,
+    val checklist: List<String> = emptyList(),
+    val note: String? = null,
+)

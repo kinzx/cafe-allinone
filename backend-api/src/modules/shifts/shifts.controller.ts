@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -22,6 +24,8 @@ import {
   ClockInDto,
   ClockOutDto,
   CreateShiftDto,
+  CreateShiftRequestDto,
+  UpdateShiftRequestStatusDto,
 } from './dto/shift.dto';
 import { ShiftReminderService } from './shift-reminder.service';
 import { ShiftsService } from './shifts.service';
@@ -37,6 +41,50 @@ export class ShiftsController {
   @Get('shifts/reminders')
   getUpcomingReminders() {
     return this.shiftReminderService.getUpcomingReminders();
+  }
+
+  @Get('shifts/my')
+  listMyShifts(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('month') month?: string,
+  ) {
+    return this.shiftsService.listMyShifts(user.id, month);
+  }
+
+  @Get('shifts/requests')
+  listShiftRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('month') month?: string,
+  ) {
+    const isManager = user.role === 'owner' || user.role === 'manager';
+    return this.shiftsService.listShiftRequests(user.id, isManager, month);
+  }
+
+  @Post('shifts/requests')
+  createShiftRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateShiftRequestDto,
+  ) {
+    return this.shiftsService.createShiftRequest(user.id, dto);
+  }
+
+  @Patch('shifts/requests/:id/status')
+  @Roles('owner', 'manager')
+  updateShiftRequestStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateShiftRequestStatusDto,
+  ) {
+    return this.shiftsService.updateShiftRequestStatus(id, user.id, dto);
+  }
+
+  @Delete('shifts/requests/:id')
+  deleteShiftRequest(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const isManager = user.role === 'owner' || user.role === 'manager';
+    return this.shiftsService.deleteShiftRequest(id, user.id, isManager);
   }
 
   @Get('shifts')
@@ -57,6 +105,11 @@ export class ShiftsController {
     @Body() dto: AssignShiftDto,
   ) {
     return this.shiftsService.assignUser(id, dto);
+  }
+
+  @Get('attendance/current')
+  getCurrentAttendance(@CurrentUser() user: AuthenticatedUser) {
+    return this.shiftsService.getCurrentAttendance(user.id);
   }
 
   @Post('attendance/clock-in')

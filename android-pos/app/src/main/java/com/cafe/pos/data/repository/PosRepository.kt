@@ -7,15 +7,25 @@ import com.cafe.pos.data.local.CachedTableEntity
 import com.cafe.pos.data.local.PendingSyncEntity
 import com.cafe.pos.data.local.PosDatabase
 import com.cafe.pos.data.remote.ApiClient
+import com.cafe.pos.data.remote.AttendanceDto
 import com.cafe.pos.data.remote.CashSessionDto
+import com.cafe.pos.data.remote.ClockRequest
 import com.cafe.pos.data.remote.CloseCashSessionRequest
 import com.cafe.pos.data.remote.ConfirmPaymentRequest
+import com.cafe.pos.data.remote.CreateHandoverRequest
 import com.cafe.pos.data.remote.CreatePosOrderItemRequest
 import com.cafe.pos.data.remote.CreatePosOrderRequest
+import com.cafe.pos.data.remote.CreateShiftRequestBody
+import com.cafe.pos.data.remote.HandoverDto
+import com.cafe.pos.data.remote.IngredientDto
 import com.cafe.pos.data.remote.LoginRequest
 import com.cafe.pos.data.remote.MenuDto
 import com.cafe.pos.data.remote.OpenCashSessionRequest
 import com.cafe.pos.data.remote.OrderDto
+import com.cafe.pos.data.remote.RecipeItemDto
+import com.cafe.pos.data.remote.ShiftDto
+import com.cafe.pos.data.remote.ShiftRequestDto
+import com.cafe.pos.data.remote.StockMovementRequest
 import com.cafe.pos.data.remote.TableDto
 import com.cafe.pos.data.remote.UpdateBaristaStatusRequest
 import com.cafe.pos.data.remote.UserDto
@@ -173,4 +183,65 @@ class PosRepository(private val context: Context) {
 
     suspend fun closeCashSession(id: String, closingCash: Double): CashSessionDto =
         api().closeCashSession(id, CloseCashSessionRequest(closingCash = closingCash))
+
+    // Barista Schedule, Attendance, Recipes, Stock & Handovers
+    suspend fun getMyShifts(month: String? = null): List<ShiftDto> = api().getMyShifts(month)
+
+    suspend fun getShiftRequests(month: String? = null): List<ShiftRequestDto> =
+        api().getShiftRequests(month)
+
+    suspend fun createShiftRequest(
+        date: String,
+        shiftType: String,
+        note: String? = null,
+    ): ShiftRequestDto = api().createShiftRequest(
+        CreateShiftRequestBody(
+            date = date,
+            shiftType = shiftType,
+            note = note?.takeIf { it.isNotBlank() },
+        ),
+    )
+
+    suspend fun deleteShiftRequest(id: String) {
+        api().deleteShiftRequest(id)
+    }
+
+    suspend fun getCurrentAttendance(): AttendanceDto? = api().getCurrentAttendance()
+
+    suspend fun clockIn(shiftId: String? = null, note: String? = null): AttendanceDto =
+        api().clockIn(ClockRequest(shiftId = shiftId, note = note?.takeIf { it.isNotBlank() }))
+
+    suspend fun clockOut(note: String? = null): AttendanceDto =
+        api().clockOut(ClockRequest(note = note?.takeIf { it.isNotBlank() }))
+
+    suspend fun getIngredients(): List<IngredientDto> = api().getIngredients()
+
+    suspend fun getStockAlerts(): List<IngredientDto> = api().getStockAlerts()
+
+    suspend fun recordStockMovement(
+        ingredientId: String,
+        type: String,
+        qty: Double,
+        note: String? = null,
+    ): IngredientDto = api().recordStockMovement(
+        ingredientId,
+        StockMovementRequest(type = type, qty = qty, note = note?.takeIf { it.isNotBlank() }),
+    )
+
+    suspend fun getRecipesByMenu(menuId: String): List<RecipeItemDto> =
+        api().getRecipesByMenu(menuId)
+
+    suspend fun getHandovers(limit: Int = 15): List<HandoverDto> = api().getHandovers(limit)
+
+    suspend fun createHandover(
+        shiftType: String,
+        checklist: List<String>,
+        note: String?,
+    ): HandoverDto = api().createHandover(
+        CreateHandoverRequest(
+            shiftType = shiftType,
+            checklist = checklist,
+            note = note?.takeIf { it.isNotBlank() },
+        ),
+    )
 }

@@ -33,6 +33,14 @@ class SessionStore(context: Context) {
         get() = prefs.getString("device_id", BuildConfig.DEFAULT_DEVICE_ID) ?: BuildConfig.DEFAULT_DEVICE_ID
         set(value) = prefs.edit().putString("device_id", value.trim()).apply()
 
+    var reminderH1Enabled: Boolean
+        get() = prefs.getBoolean("reminder_h1_enabled", true)
+        set(value) = prefs.edit().putBoolean("reminder_h1_enabled", value).apply()
+
+    var reminder2hEnabled: Boolean
+        get() = prefs.getBoolean("reminder_2h_enabled", true)
+        set(value) = prefs.edit().putBoolean("reminder_2h_enabled", value).apply()
+
     fun clearAuth() {
         prefs.edit()
             .remove("jwt_token")

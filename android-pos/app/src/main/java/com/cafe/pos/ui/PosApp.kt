@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,11 +38,11 @@ import com.cafe.pos.BuildConfig
 import com.cafe.pos.data.remote.RealtimeSocketClient
 import com.cafe.pos.data.repository.PosRepository
 import com.cafe.pos.printer.EscPosThermalPrinter
+import com.cafe.pos.ui.screens.BarSopScreen
+import com.cafe.pos.ui.screens.BaristaHomeScreen
 import com.cafe.pos.ui.screens.BaristaQueueScreen
-import com.cafe.pos.ui.screens.CashSessionScreen
-import com.cafe.pos.ui.screens.CashierPosScreen
+import com.cafe.pos.ui.screens.BaristaScheduleScreen
 import com.cafe.pos.ui.screens.LoginScreen
-import com.cafe.pos.ui.screens.PendingPaymentScreen
 import com.cafe.pos.ui.theme.HairlineBlack
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
@@ -98,7 +98,7 @@ fun PosApp(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Cafe POS · ${repository.sessionStore.userName ?: ""} (${repository.sessionStore.userRole ?: ""})",
+                        text = "Cafe Barista · ${repository.sessionStore.userName ?: ""}",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
@@ -128,29 +128,29 @@ fun PosApp(
                         selected = currentTab == 0,
                         onClick = { currentTab = 0 },
                         colors = navColors,
-                        icon = { Icon(Icons.Default.PointOfSale, contentDescription = "POS") },
-                        label = { Text("POS", fontWeight = FontWeight.Medium) },
+                        icon = { Icon(Icons.Default.Home, contentDescription = "Beranda") },
+                        label = { Text("Beranda", fontWeight = FontWeight.Medium) },
                     )
                     NavigationBarItem(
                         selected = currentTab == 1,
                         onClick = { currentTab = 1 },
                         colors = navColors,
-                        icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "QR Kasir") },
-                        label = { Text("QR Kasir", fontWeight = FontWeight.Medium) },
+                        icon = { Icon(Icons.Default.Coffee, contentDescription = "Antrian") },
+                        label = { Text("Antrian", fontWeight = FontWeight.Medium) },
                     )
                     NavigationBarItem(
                         selected = currentTab == 2,
                         onClick = { currentTab = 2 },
                         colors = navColors,
-                        icon = { Icon(Icons.Default.Coffee, contentDescription = "Barista") },
-                        label = { Text("Barista", fontWeight = FontWeight.Medium) },
+                        icon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Jadwal") },
+                        label = { Text("Jadwal", fontWeight = FontWeight.Medium) },
                     )
                     NavigationBarItem(
                         selected = currentTab == 3,
                         onClick = { currentTab = 3 },
                         colors = navColors,
-                        icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Kasir") },
-                        label = { Text("Kasir", fontWeight = FontWeight.Medium) },
+                        icon = { Icon(Icons.Default.MenuBook, contentDescription = "Bar & SOP") },
+                        label = { Text("Bar & SOP", fontWeight = FontWeight.Medium) },
                     )
                 }
                 HorizontalDivider(color = HairlineBlack, thickness = 1.dp)
@@ -164,10 +164,16 @@ fun PosApp(
                 .padding(innerPadding),
         ) {
             when (currentTab) {
-                0 -> CashierPosScreen(repository = repository, printer = printer)
-                1 -> PendingPaymentScreen(repository = repository, refreshSignal = realtimeTick)
-                2 -> BaristaQueueScreen(repository = repository, refreshSignal = realtimeTick)
-                3 -> CashSessionScreen(repository = repository, printer = printer)
+                0 -> BaristaHomeScreen(
+                    repository = repository,
+                    refreshSignal = realtimeTick,
+                    onOpenQueue = { currentTab = 1 },
+                    onOpenSchedule = { currentTab = 2 },
+                    onOpenSop = { currentTab = 3 },
+                )
+                1 -> BaristaQueueScreen(repository = repository, refreshSignal = realtimeTick)
+                2 -> BaristaScheduleScreen(repository = repository)
+                3 -> BarSopScreen(repository = repository)
             }
         }
     }

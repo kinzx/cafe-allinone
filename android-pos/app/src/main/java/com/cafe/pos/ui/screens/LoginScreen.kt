@@ -44,8 +44,8 @@ fun LoginScreen(
     onLoginSuccess: (UserDto) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var phone by remember { mutableStateOf("081100000003") }
-    var pin by remember { mutableStateOf("123456") }
+    var phone by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
     var apiUrl by remember { mutableStateOf(repository.sessionStore.apiBaseUrl) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -66,13 +66,13 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
-                    text = "Cafe All-in-One POS",
+                    text = "Cafe Barista",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = ObsidianBlack,
                 )
                 Text(
-                    text = "Masuk dengan akun Kasir, Barista, Manager, atau Owner",
+                    text = "Aplikasi Barista: Jadwal Shift, Pengingat, Antrian & SOP",
                     fontSize = 12.sp,
                     color = ZincMuted,
                 )
@@ -148,7 +148,7 @@ fun LoginScreen(
                             modifier = Modifier.height(20.dp),
                         )
                     } else {
-                        Text("Masuk POS", fontWeight = FontWeight.SemiBold)
+                        Text("Masuk", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

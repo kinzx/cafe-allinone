@@ -10,6 +10,8 @@ import {
   ClockInDto,
   ClockOutDto,
   CreateShiftDto,
+  CreateShiftRequestDto,
+  UpdateShiftRequestStatusDto,
 } from './dto/shift.dto';
 
 interface ShiftRow {
@@ -40,6 +42,21 @@ interface AttendanceRow {
   overtime_minutes: number;
   note: string | null;
   created_at: Date;
+}
+
+interface ShiftRequestRow {
+  id: string;
+  user_id: string;
+  user_name?: string;
+  user_role?: string;
+  date: string;
+  shift_type: 'pagi' | 'malam' | 'libur';
+  status: 'pending' | 'approved' | 'rejected';
+  note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 @Injectable()
@@ -227,5 +244,165 @@ export class ShiftsService {
       overtimeMinutes: r.overtime_minutes,
       note: r.note,
     };
+  }
+
+  async getCurrentAttendance(userId: string) {
+    const res = await this.db.query<AttendanceRow>(
+      `SELECT * FROM attendance
+       WHERE user_id = $1 AND clock_out IS NULL
+       ORDER BY clock_in DESC LIMIT 1`,
+      [userId],
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    return {
+      id: r.id,
+      userId: r.user_id,
+      shiftId: r.shift_id,
+      clockIn: r.clock_in,
+      clockOut: r.clock_out,
+      lateMinutes: r.late_minutes,
+      overtimeMinutes: r.overtime_minutes,
+      note: r.note,
+    };
+  }
+
+  async listMyShifts(userId: string, month?: string) {
+    const params: unknown[] = [userId];
+    let monthFilter = '';
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      monthFilter = `AND to_char(s.date, 'YYYY-MM') = $2`;
+      params.push(month);
+    }
+
+    const res = await this.db.query<ShiftRow>(
+      `SELECT s.id, to_char(s.date, 'YYYY-MM-DD') AS date, s.type, s.slot_count,
+              s.start_time::text, s.end_time::text, s.created_at
+       FROM shifts s
+       INNER JOIN shift_assignments sa ON sa.shift_id = s.id
+       WHERE sa.user_id = $1 ${monthFilter}
+       ORDER BY s.date ASC, s.type ASC`,
+      params,
+    );
+
+    return res.rows.map((r) => ({
+      id: r.id,
+      date: r.date,
+      type: r.type,
+      slotCount: r.slot_count,
+      startTime: r.start_time,
+      endTime: r.end_time,
+    }));
+  }
+
+  async listShiftRequests(userId: string, isManager: boolean, month?: string) {
+    const params: unknown[] = [];
+    const conditions: string[] = [];
+
+    if (!isManager) {
+      params.push(userId);
+      conditions.push(`sr.user_id = $${params.length}`);
+    }
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      params.push(month);
+      conditions.push(`to_char(sr.date, 'YYYY-MM') = $${params.length}`);
+    }
+
+    const where =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const res = await this.db.query<ShiftRequestRow>(
+      `SELECT sr.id, sr.user_id, u.name AS user_name, u.role AS user_role,
+              to_char(sr.date, 'YYYY-MM-DD') AS date, sr.shift_type, sr.status,
+              sr.note, sr.reviewed_by, sr.reviewed_at, sr.created_at, sr.updated_at
+       FROM shift_requests sr
+       INNER JOIN users u ON u.id = sr.user_id
+       ${where}
+       ORDER BY sr.date ASC, sr.created_at DESC`,
+      params,
+    );
+
+    return res.rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      userName: r.user_name ?? null,
+      userRole: r.user_role ?? null,
+      date: r.date,
+      shiftType: r.shift_type,
+      status: r.status,
+      note: r.note,
+      reviewedBy: r.reviewed_by,
+      reviewedAt: r.reviewed_at,
+      createdAt: r.created_at,
+    }));
+  }
+
+  async createShiftRequest(userId: string, dto: CreateShiftRequestDto) {
+    const date = dto.date.slice(0, 10);
+    const res = await this.db.query<ShiftRequestRow>(
+      `INSERT INTO shift_requests (user_id, date, shift_type, status, note)
+       VALUES ($1, $2, $3, 'pending', $4)
+       ON CONFLICT (user_id, date, shift_type)
+       DO UPDATE SET note = EXCLUDED.note, status = 'pending', updated_at = NOW()
+       RETURNING id, user_id, to_char(date, 'YYYY-MM-DD') AS date, shift_type,
+                 status, note, reviewed_by, reviewed_at, created_at, updated_at`,
+      [userId, date, dto.shiftType, dto.note ?? null],
+    );
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      userId: r.user_id,
+      date: r.date,
+      shiftType: r.shift_type,
+      status: r.status,
+      note: r.note,
+      createdAt: r.created_at,
+    };
+  }
+
+  async updateShiftRequestStatus(
+    id: string,
+    reviewerId: string,
+    dto: UpdateShiftRequestStatusDto,
+  ) {
+    const res = await this.db.query<ShiftRequestRow>(
+      `UPDATE shift_requests
+       SET status = $1, reviewed_by = $2, reviewed_at = NOW(), updated_at = NOW()
+       WHERE id = $3
+       RETURNING id, user_id, to_char(date, 'YYYY-MM-DD') AS date, shift_type,
+                 status, note, reviewed_by, reviewed_at, created_at, updated_at`,
+      [dto.status, reviewerId, id],
+    );
+    const r = res.rows[0];
+    if (!r) {
+      throw new NotFoundException('Pengajuan jadwal tidak ditemukan');
+    }
+    return {
+      id: r.id,
+      userId: r.user_id,
+      date: r.date,
+      shiftType: r.shift_type,
+      status: r.status,
+      note: r.note,
+      reviewedBy: r.reviewed_by,
+      reviewedAt: r.reviewed_at,
+    };
+  }
+
+  async deleteShiftRequest(id: string, userId: string, isManager: boolean) {
+    const res = await this.db.query<ShiftRequestRow>(
+      `SELECT id, user_id, status FROM shift_requests WHERE id = $1`,
+      [id],
+    );
+    const existing = res.rows[0];
+    if (!existing) {
+      throw new NotFoundException('Pengajuan jadwal tidak ditemukan');
+    }
+    if (!isManager && existing.user_id !== userId) {
+      throw new BadRequestException(
+        'Tidak dapat menghapus pengajuan milik orang lain',
+      );
+    }
+    await this.db.query('DELETE FROM shift_requests WHERE id = $1', [id]);
+    return { id, deleted: true };
   }
 }

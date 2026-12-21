@@ -52,3 +52,20 @@ export class ClockOutDto {
   @IsString()
   note?: string;
 }
+
+export class CreateShiftRequestDto {
+  @IsDateString()
+  date!: string;
+
+  @IsIn(['pagi', 'malam', 'libur'])
+  shiftType!: 'pagi' | 'malam' | 'libur';
+
+  @IsOptional()
+  @IsString()
+  note?: string;
+}
+
+export class UpdateShiftRequestStatusDto {
+  @IsIn(['approved', 'rejected'])
+  status!: 'approved' | 'rejected';
+}
