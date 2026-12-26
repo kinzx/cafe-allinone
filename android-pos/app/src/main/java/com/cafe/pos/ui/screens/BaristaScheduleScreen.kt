@@ -1,16 +1,28 @@
 package com.cafe.pos.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -29,13 +41,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cafe.pos.data.remote.ShiftDto
 import com.cafe.pos.data.remote.ShiftRequestDto
+import com.cafe.pos.data.remote.ShiftWindowDto
 import com.cafe.pos.data.repository.PosRepository
 import com.cafe.pos.notifications.ShiftReminderScheduler
 import com.cafe.pos.ui.theme.LiquidGlassCard
@@ -45,34 +61,46 @@ import com.cafe.pos.ui.theme.monochromeFilterChipColors
 import com.cafe.pos.ui.theme.monochromeTextFieldColors
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
 fun BaristaScheduleScreen(repository: PosRepository) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val currentMonth = remember { YearMonth.now().toString() }
+    val today = remember { LocalDate.now() }
 
-    var subTab by remember { mutableIntStateOf(0) } // 0 = Jadwal Saya, 1 = Isi Ketersediaan
+    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    val monthKey = selectedMonth.toString()
+    val monthLabel = remember(selectedMonth) {
+        val idLocale = Locale("id", "ID")
+        "${selectedMonth.month.getDisplayName(TextStyle.FULL, idLocale)} ${selectedMonth.year}"
+    }
+
+    var subTab by remember { mutableIntStateOf(0) } // 0 = Kalender Bulanan, 1 = Daftar & Pengingat
     var myShifts by remember { mutableStateOf<List<ShiftDto>>(emptyList()) }
     var myRequests by remember { mutableStateOf<List<ShiftRequestDto>>(emptyList()) }
+    var shiftWindow by remember { mutableStateOf<ShiftWindowDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
     var enableH1 by remember { mutableStateOf(repository.sessionStore.reminderH1Enabled) }
     var enable2h by remember { mutableStateOf(repository.sessionStore.reminder2hEnabled) }
 
-    var reqDate by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
+    var selectedDate by remember { mutableStateOf(today) }
     var reqType by remember { mutableStateOf("pagi") }
     var reqNote by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
 
     suspend fun loadAll() {
         try {
-            val shifts = repository.getMyShifts(currentMonth)
-            val requests = repository.getShiftRequests(currentMonth)
+            val shifts = repository.getMyShifts(monthKey)
+            val requests = repository.getShiftRequests(monthKey)
+            val window = repository.getShiftWindow(monthKey)
             myShifts = shifts
             myRequests = requests
+            shiftWindow = window
             ShiftReminderScheduler.scheduleForShifts(
                 context = context,
                 shifts = shifts,
@@ -85,28 +113,102 @@ fun BaristaScheduleScreen(repository: PosRepository) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(monthKey) {
         loadAll()
+        if (YearMonth.from(selectedDate) != selectedMonth) {
+            selectedDate = selectedMonth.atDay(1)
+        }
     }
+
+    // Build quick lookup map: "YYYY-MM-DD" -> shiftType ("pagi" | "malam" | "libur")
+    val dayStatusMap = remember(myShifts, myRequests) {
+        val map = mutableMapOf<String, String>()
+        myRequests.forEach { req ->
+            if (req.status != "rejected") {
+                map[req.date.take(10)] = req.shiftType
+            }
+        }
+        myShifts.forEach { shift ->
+            map[shift.date.take(10)] = shift.type
+        }
+        map
+    }
+
+    val pagiCount = dayStatusMap.values.count { it == "pagi" }
+    val malamCount = dayStatusMap.values.count { it == "malam" }
+    val liburCount = dayStatusMap.values.count { it == "libur" }
+    val isWindowOpen = shiftWindow?.isOpen == true
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column {
-            Text(
-                text = "Jadwal Saya · $currentMonth",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = ObsidianBlack,
-            )
-            Text(
-                text = "Jadwal berbeda per akun. Isi ketersediaan untuk pengajuan shift.",
-                fontSize = 12.sp,
-                color = ZincMuted,
-            )
+        // Month Switcher Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = "Jadwal Shift",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianBlack,
+                )
+                Text(
+                    text = "Pagi $pagiCount · Malam $malamCount · Libur $liburCount",
+                    fontSize = 12.sp,
+                    color = ZincMuted,
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) {
+                    Icon(Icons.Default.ChevronLeft, contentDescription = "Bulan sebelumnya", tint = ObsidianBlack)
+                }
+                Text(
+                    text = monthLabel,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianBlack,
+                )
+                IconButton(onClick = { selectedMonth = selectedMonth.plusMonths(1) }) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "Bulan berikutnya", tint = ObsidianBlack)
+                }
+            }
+        }
+
+        // Owner Window Status Banner
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (isWindowOpen) Icons.Default.LockOpen else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = if (isWindowOpen) Color(0xFF059669) else ObsidianBlack,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isWindowOpen) "PENGISIAN TERBUKA" else "PENGISIAN DITUTUP",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isWindowOpen) Color(0xFF059669) else ObsidianBlack,
+                    )
+                    Text(
+                        text = shiftWindow?.reason ?: "Memeriksa status pengisian dari owner...",
+                        fontSize = 11.sp,
+                        color = ZincMuted,
+                    )
+                }
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,13 +216,13 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                 selected = subTab == 0,
                 onClick = { subTab = 0 },
                 colors = monochromeFilterChipColors(),
-                label = { Text("Kalender Saya (${myShifts.size})") },
+                label = { Text("Kalender Bulan") },
             )
             FilterChip(
                 selected = subTab == 1,
                 onClick = { subTab = 1 },
                 colors = monochromeFilterChipColors(),
-                label = { Text("Isi Ketersediaan (${myRequests.size})") },
+                label = { Text("Daftar & Pengingat (${myShifts.size})") },
             )
         }
 
@@ -128,10 +230,230 @@ fun BaristaScheduleScreen(repository: PosRepository) {
             Text(error!!, fontSize = 12.sp, color = ObsidianBlack, fontWeight = FontWeight.Medium)
         }
         if (feedback != null) {
-            Text(feedback!!, fontSize = 12.sp, color = ZincMuted)
+            Text(feedback!!, fontSize = 12.sp, color = Color(0xFF059669), fontWeight = FontWeight.SemiBold)
         }
 
         if (subTab == 0) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                // Interactive Monthly Calendar Grid (When I Work / Deputy style)
+                item {
+                    val daysInMonth = selectedMonth.lengthOfMonth()
+                    val firstDayOfWeek = selectedMonth.atDay(1).dayOfWeek.value // 1=Mon .. 7=Sun
+                    val leadingEmpty = firstDayOfWeek - 1
+                    val totalCells = leadingEmpty + daysInMonth
+                    val rows = (totalCells + 6) / 7
+
+                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            // Day headers
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min").forEach { d ->
+                                    Text(
+                                        text = d,
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ZincMuted,
+                                    )
+                                }
+                            }
+
+                            for (r in 0 until rows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    for (c in 0 until 7) {
+                                        val cellIndex = r * 7 + c
+                                        val dayNum = cellIndex - leadingEmpty + 1
+                                        if (dayNum < 1 || dayNum > daysInMonth) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        } else {
+                                            val cellDate = selectedMonth.atDay(dayNum)
+                                            val key = cellDate.toString()
+                                            val status = dayStatusMap[key]
+                                            val isSelected = cellDate == selectedDate
+                                            val isToday = cellDate == today
+                                            val isPast = cellDate.isBefore(today)
+
+                                            val bgColor = when (status) {
+                                                "pagi" -> ObsidianBlack
+                                                "malam" -> Color(0xFF52525B)
+                                                "libur" -> Color(0xFFE4E4E7)
+                                                else -> Color.White.copy(alpha = 0.65f)
+                                            }
+                                            val fgColor = when (status) {
+                                                "pagi", "malam" -> Color.White
+                                                else -> ObsidianBlack
+                                            }
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .aspectRatio(1f)
+                                                    .alpha(if (isPast && status == null) 0.45f else 1f)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(bgColor)
+                                                    .border(
+                                                        width = if (isSelected) 2.dp else if (isToday) 1.5.dp else 0.7.dp,
+                                                        color = if (isSelected) Color(0xFF059669) else if (isToday) ObsidianBlack else Color.Black.copy(alpha = 0.08f),
+                                                        shape = RoundedCornerShape(10.dp),
+                                                    )
+                                                    .clickable {
+                                                        selectedDate = cellDate
+                                                        status?.let { reqType = it }
+                                                    },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Text(
+                                                        text = "$dayNum",
+                                                        fontSize = 12.sp,
+                                                        fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = fgColor,
+                                                    )
+                                                    if (status != null) {
+                                                        Text(
+                                                            text = when (status) {
+                                                                "pagi" -> "P"
+                                                                "malam" -> "M"
+                                                                else -> "L"
+                                                            },
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = fgColor.copy(alpha = 0.9f),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                LegendDot(ObsidianBlack, "P = Pagi")
+                                LegendDot(Color(0xFF52525B), "M = Malam")
+                                LegendDot(Color(0xFFD4D4D8), "L = Libur")
+                            }
+                        }
+                    }
+                }
+
+                // Quick-edit drawer card for selected date
+                item {
+                    val existingForDay = myRequests.firstOrNull { it.date.take(10) == selectedDate.toString() }
+                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Tanggal $selectedDate",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = ObsidianBlack,
+                                )
+                                if (isWindowOpen && existingForDay != null) {
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                runCatching { repository.deleteShiftRequest(existingForDay.id) }
+                                                feedback = "Jadwal $selectedDate dihapus."
+                                                loadAll()
+                                            }
+                                        },
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = ObsidianBlack)
+                                    }
+                                }
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("pagi" to "Pagi (08-16)", "malam" to "Malam (15-23)", "libur" to "Libur").forEach { (key, label) ->
+                                    FilterChip(
+                                        selected = reqType == key,
+                                        enabled = isWindowOpen && !submitting,
+                                        onClick = { reqType = key },
+                                        colors = monochromeFilterChipColors(),
+                                        label = { Text(label, fontSize = 11.sp) },
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = reqNote,
+                                onValueChange = { reqNote = it },
+                                label = { Text("Catatan (opsional)") },
+                                singleLine = true,
+                                enabled = isWindowOpen && !submitting,
+                                colors = monochromeTextFieldColors(),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                            )
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        submitting = true
+                                        feedback = null
+                                        error = null
+                                        try {
+                                            repository.createShiftRequest(
+                                                date = selectedDate.toString(),
+                                                shiftType = reqType,
+                                                note = reqNote.trim(),
+                                            )
+                                            reqNote = ""
+                                            feedback = "Tersimpan: $selectedDate (${reqType.uppercase()}). Langsung masuk Shift & Absen."
+                                            loadAll()
+                                        } catch (e: Exception) {
+                                            error = e.message ?: "Gagal menyimpan jadwal"
+                                        } finally {
+                                            submitting = false
+                                        }
+                                    }
+                                },
+                                enabled = isWindowOpen && !submitting,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ObsidianBlack,
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Text(
+                                    text = if (submitting) "Menyimpan..." else if (isWindowOpen) "SIMPAN JADWAL $selectedDate" else "DITUTUP OLEH OWNER",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f),
@@ -193,7 +515,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                     item {
                         LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "Belum ada jadwal shift yang ditetapkan untuk akun Anda bulan ini.",
+                                text = "Belum ada jadwal shift pada bulan $monthLabel.",
                                 fontSize = 13.sp,
                                 color = ZincMuted,
                                 modifier = Modifier.padding(16.dp),
@@ -203,7 +525,8 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                 } else {
                     items(myShifts, key = { it.id }) { shift ->
                         val label = if (shift.type == "pagi") "Shift Pagi" else "Shift Malam"
-                        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                        val isTodayShift = shift.date.take(10) == today.toString()
+                        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), dark = isTodayShift) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -213,149 +536,44 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                             ) {
                                 Column {
                                     Text(
-                                        text = "${shift.date} · $label",
+                                        text = "${shift.date} · $label${if (isTodayShift) " (HARI INI)" else ""}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
-                                        color = ObsidianBlack,
+                                        color = if (isTodayShift) Color.White else ObsidianBlack,
                                     )
                                     Text(
                                         text = "Jam ${shift.startTime.take(5)} – ${shift.endTime.take(5)}",
                                         fontSize = 12.sp,
-                                        color = ZincMuted,
+                                        color = if (isTodayShift) Color(0xFFD4D4D8) else ZincMuted,
                                     )
                                 }
                                 Text(
                                     text = if (enableH1 || enable2h) "BELL ON" else "MUTE",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = ObsidianBlack,
+                                    color = if (isTodayShift) Color.White else ObsidianBlack,
                                 )
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                item {
-                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text("Ajukan / Isi Ketersediaan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            OutlinedTextField(
-                                value = reqDate,
-                                onValueChange = { reqDate = it },
-                                label = { Text("Tanggal (YYYY-MM-DD)") },
-                                singleLine = true,
-                                colors = monochromeTextFieldColors(),
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                            )
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("pagi" to "Pagi", "malam" to "Malam", "libur" to "Libur").forEach { (key, label) ->
-                                    FilterChip(
-                                        selected = reqType == key,
-                                        onClick = { reqType = key },
-                                        colors = monochromeFilterChipColors(),
-                                        label = { Text(label) },
-                                    )
-                                }
-                            }
-
-                            OutlinedTextField(
-                                value = reqNote,
-                                onValueChange = { reqNote = it },
-                                label = { Text("Catatan (opsional)") },
-                                singleLine = true,
-                                colors = monochromeTextFieldColors(),
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                            )
-
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        submitting = true
-                                        feedback = null
-                                        try {
-                                            repository.createShiftRequest(
-                                                date = reqDate.trim(),
-                                                shiftType = reqType,
-                                                note = reqNote.trim(),
-                                            )
-                                            reqNote = ""
-                                            feedback = "Pengajuan jadwal berhasil dikirim."
-                                            loadAll()
-                                        } catch (e: Exception) {
-                                            error = e.message ?: "Gagal mengirim pengajuan"
-                                        } finally {
-                                            submitting = false
-                                        }
-                                    }
-                                },
-                                enabled = !submitting,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ObsidianBlack,
-                                    contentColor = Color.White,
-                                ),
-                            ) {
-                                Text(
-                                    text = if (submitting) "Mengirim..." else "SIMPAN PENGAJUAN",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                items(myRequests, key = { it.id }) { req ->
-                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${req.date} · ${req.shiftType.uppercase()}",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                )
-                                Text(
-                                    text = "Status: ${req.status.uppercase()}${if (!req.note.isNullOrBlank()) " · ${req.note}" else ""}",
-                                    fontSize = 12.sp,
-                                    color = ZincMuted,
-                                )
-                            }
-                            if (req.status == "pending") {
-                                IconButton(
-                                    onClick = {
-                                        scope.launch {
-                                            runCatching { repository.deleteShiftRequest(req.id) }
-                                            loadAll()
-                                        }
-                                    },
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = ObsidianBlack)
-                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(color)
+                .padding(5.dp),
+        )
+        Text(text = label, fontSize = 10.sp, color = ZincMuted)
     }
 }

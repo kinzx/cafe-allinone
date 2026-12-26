@@ -7,12 +7,14 @@ import {
   LayoutGrid,
   Loader2,
   LogOut,
+  Moon,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
   ShieldCheck,
   ShoppingBag,
+  Sun,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -31,6 +33,7 @@ import { TablesQrView } from './components/TablesQrView';
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { formatRupiah, shortOrderCode } from './lib/format';
+import { useTheme } from './lib/theme';
 import { Order, User } from './lib/types';
 
 interface PaymentPopupItem {
@@ -78,6 +81,7 @@ function playOrderChime(): void {
 }
 
 export default function App() {
+  const { isDark, toggleTheme } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('pos');
@@ -314,7 +318,21 @@ export default function App() {
               })}
           </nav>
 
-          <div className="p-3 border-t border-white/10">
+          <div className="p-3 border-t border-white/10 space-y-1">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white transition"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+              {isDark ? 'Mode Terang' : 'Mode Gelap'}
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -347,6 +365,19 @@ export default function App() {
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-zinc-950 text-[10px] font-bold flex items-center justify-center">
                   {liveBadgeCount}
                 </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className="p-2 rounded-2xl liquid-pill text-zinc-900 dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 transition"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
               )}
             </button>
             <span className="text-xs text-zinc-500 capitalize">

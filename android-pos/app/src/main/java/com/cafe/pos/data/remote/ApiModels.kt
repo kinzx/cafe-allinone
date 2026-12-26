@@ -144,6 +144,15 @@ data class ShiftRequestDto(
     val note: String? = null,
 )
 
+data class ShiftWindowDto(
+    val month: String,
+    val mode: String,
+    val openAt: String? = null,
+    val closeAt: String? = null,
+    val isOpen: Boolean,
+    val reason: String,
+)
+
 data class CreateShiftRequestBody(
     val date: String,
     val shiftType: String,

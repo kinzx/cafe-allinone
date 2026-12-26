@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Coffee, Loader2, Lock, Phone } from 'lucide-react';
+import { Coffee, Loader2, Lock, Moon, Phone, Sun } from 'lucide-react';
 import { api, setStoredToken } from '../lib/api';
+import { useTheme } from '../lib/theme';
 import { User } from '../lib/types';
 
 interface LoginViewProps {
@@ -8,6 +9,7 @@ interface LoginViewProps {
 }
 
 export function LoginView({ onSuccess }: LoginViewProps) {
+  const { isDark, toggleTheme } = useTheme();
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,7 +31,16 @@ export function LoginView({ onSuccess }: LoginViewProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6">
+    <div className="min-h-screen flex items-center justify-center p-6 relative">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+        aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+        className="fixed top-5 right-5 p-2.5 rounded-2xl liquid-pill text-zinc-900 dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 transition"
+      >
+        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
       <div className="w-full max-w-md liquid-glass rounded-[2rem] p-8">
         <div className="w-14 h-14 rounded-2xl liquid-glass-dark text-white flex items-center justify-center mx-auto mb-4">
           <Coffee className="w-7 h-7" />

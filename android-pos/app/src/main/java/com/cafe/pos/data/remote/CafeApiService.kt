@@ -54,6 +54,9 @@ interface CafeApiService {
     @GET("shifts/my")
     suspend fun getMyShifts(@Query("month") month: String? = null): List<ShiftDto>
 
+    @GET("shifts/window")
+    suspend fun getShiftWindow(@Query("month") month: String? = null): ShiftWindowDto
+
     @GET("shifts/requests")
     suspend fun getShiftRequests(@Query("month") month: String? = null): List<ShiftRequestDto>
 

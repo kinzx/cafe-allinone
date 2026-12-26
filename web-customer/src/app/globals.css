@@ -3,12 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   html,
   body {
     color: #09090b;
     background-color: #f1f1f3;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
+  }
+
+  html.dark,
+  html.dark body {
+    color: #f4f4f5;
+    background-color: #09090b;
   }
 
   /* Single lightweight GPU layer for ambient backdrop (replaces slow background-attachment: fixed) */
@@ -22,6 +36,13 @@
       radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.96) 0%, transparent 44%),
       radial-gradient(circle at 88% 14%, rgba(212, 212, 216, 0.52) 0%, transparent 40%),
       radial-gradient(circle at 50% 96%, rgba(24, 24, 27, 0.08) 0%, transparent 48%);
+  }
+
+  html.dark body::before {
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(63, 63, 70, 0.28) 0%, transparent 44%),
+      radial-gradient(circle at 88% 14%, rgba(39, 39, 42, 0.38) 0%, transparent 40%),
+      radial-gradient(circle at 50% 96%, rgba(255, 255, 255, 0.04) 0%, transparent 48%);
   }
 }
 
@@ -65,6 +86,43 @@
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+  }
+
+  /* GPU-friendly dark frosted-glass card (no per-card backdrop-filter) */
+  html.dark .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(24, 24, 27, 0.92) 0%,
+      rgba(17, 17, 20, 0.86) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 8px 20px -12px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  html.dark .liquid-glass-blur {
+    background: rgba(9, 9, 11, 0.82);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  html.dark .liquid-glass-dark {
+    background: linear-gradient(
+      145deg,
+      rgba(39, 39, 42, 0.95) 0%,
+      rgba(17, 17, 20, 0.94) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 12px 28px -12px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  html.dark .liquid-pill {
+    background: rgba(39, 39, 42, 0.85);
+    color: #f4f4f5;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   .anim-fade-up {
@@ -142,6 +200,100 @@
   button:active:not(:disabled) {
     transform: scale(0.97);
   }
+
+  html.dark input:not([type='checkbox']):not([type='radio']),
+  html.dark select,
+  html.dark textarea {
+    background-color: rgba(24, 24, 27, 0.88);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f4f4f5;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #71717a;
+  }
+}
+
+/* Monochrome dark mode surface, border, and typography overrides */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/60,
+html.dark .bg-white\/50,
+html.dark .bg-white\/45,
+html.dark .bg-white\/40 {
+  background-color: rgba(24, 24, 27, 0.85);
+}
+
+html.dark .bg-zinc-50,
+html.dark .bg-zinc-100,
+html.dark .bg-zinc-100\/90 {
+  background-color: rgba(39, 39, 42, 0.85);
+}
+
+html.dark .bg-black\/\[0\.03\],
+html.dark .bg-black\/\[0\.04\] {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .focus\:bg-white\/90:focus,
+html.dark .focus\:bg-white:focus {
+  background-color: rgba(39, 39, 42, 0.92);
+}
+
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/80:hover,
+html.dark .hover\:bg-black\/5:hover {
+  background-color: rgba(63, 63, 70, 0.72);
+}
+
+html.dark .text-zinc-950,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800 {
+  color: #f4f4f5;
+}
+
+html.dark .text-zinc-700,
+html.dark .text-zinc-600 {
+  color: #d4d4d8;
+}
+
+html.dark .text-zinc-500 {
+  color: #a1a1aa;
+}
+
+html.dark .border-black\/\[0\.07\],
+html.dark .border-black\/\[0\.08\],
+html.dark .border-black\/10,
+html.dark .border-zinc-200 {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .liquid-glass-dark .bg-white,
+html.dark .liquid-glass-dark .hover\:bg-white:hover {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+html.dark .liquid-glass-dark .text-zinc-950 {
+  color: #09090b;
+}
+
+html.dark span.bg-zinc-950,
+html.dark button.bg-zinc-950 {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+html.dark div.bg-zinc-950 {
+  background-color: #27272a;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {

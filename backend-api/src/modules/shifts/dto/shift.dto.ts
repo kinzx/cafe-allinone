@@ -69,3 +69,20 @@ export class UpdateShiftRequestStatusDto {
   @IsIn(['approved', 'rejected'])
   status!: 'approved' | 'rejected';
 }
+
+export class UpdateShiftWindowDto {
+  @IsString()
+  @Matches(/^\d{4}-\d{2}$/, { message: 'Format bulan YYYY-MM' })
+  month!: string;
+
+  @IsIn(['auto', 'open', 'closed'])
+  mode!: 'auto' | 'open' | 'closed';
+
+  @IsOptional()
+  @IsDateString()
+  openAt?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  closeAt?: string | null;
+}

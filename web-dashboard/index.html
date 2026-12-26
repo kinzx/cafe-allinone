@@ -6,6 +6,23 @@
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Cafe All-in-One Dashboard</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('cafe_theme');
+          var mode =
+            stored === 'dark' || stored === 'light'
+              ? stored
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          var root = document.documentElement;
+          root.classList.toggle('dark', mode === 'dark');
+          root.setAttribute('data-theme', mode);
+          root.style.colorScheme = mode;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="text-zinc-950 antialiased">
     <div id="root"></div>

@@ -25,6 +25,7 @@ import com.cafe.pos.data.remote.OrderDto
 import com.cafe.pos.data.remote.RecipeItemDto
 import com.cafe.pos.data.remote.ShiftDto
 import com.cafe.pos.data.remote.ShiftRequestDto
+import com.cafe.pos.data.remote.ShiftWindowDto
 import com.cafe.pos.data.remote.StockMovementRequest
 import com.cafe.pos.data.remote.TableDto
 import com.cafe.pos.data.remote.UpdateBaristaStatusRequest
@@ -186,6 +187,8 @@ class PosRepository(private val context: Context) {
 
     // Barista Schedule, Attendance, Recipes, Stock & Handovers
     suspend fun getMyShifts(month: String? = null): List<ShiftDto> = api().getMyShifts(month)
+
+    suspend fun getShiftWindow(month: String? = null): ShiftWindowDto = api().getShiftWindow(month)
 
     suspend fun getShiftRequests(month: String? = null): List<ShiftRequestDto> =
         api().getShiftRequests(month)

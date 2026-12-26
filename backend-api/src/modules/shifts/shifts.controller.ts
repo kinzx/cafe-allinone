@@ -26,6 +26,7 @@ import {
   CreateShiftDto,
   CreateShiftRequestDto,
   UpdateShiftRequestStatusDto,
+  UpdateShiftWindowDto,
 } from './dto/shift.dto';
 import { ShiftReminderService } from './shift-reminder.service';
 import { ShiftsService } from './shifts.service';
@@ -37,6 +38,25 @@ export class ShiftsController {
     private readonly shiftsService: ShiftsService,
     private readonly shiftReminderService: ShiftReminderService,
   ) {}
+
+  @Get('shifts/window')
+  getShiftWindow(@Query('month') month?: string) {
+    return this.shiftsService.getShiftWindow(month);
+  }
+
+  @Patch('shifts/window')
+  @Roles('owner', 'manager')
+  updateShiftWindow(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateShiftWindowDto,
+  ) {
+    return this.shiftsService.updateShiftWindow(user.id, dto);
+  }
+
+  @Get('shifts/monthly-summary')
+  getMonthlySummary(@Query('month') month?: string) {
+    return this.shiftsService.getMonthlyShiftSummary(month);
+  }
 
   @Get('shifts/reminders')
   getUpcomingReminders() {
@@ -65,7 +85,8 @@ export class ShiftsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateShiftRequestDto,
   ) {
-    return this.shiftsService.createShiftRequest(user.id, dto);
+    const isManager = user.role === 'owner' || user.role === 'manager';
+    return this.shiftsService.createShiftRequest(user.id, dto, isManager);
   }
 
   @Patch('shifts/requests/:id/status')
@@ -105,6 +126,11 @@ export class ShiftsController {
     @Body() dto: AssignShiftDto,
   ) {
     return this.shiftsService.assignUser(id, dto);
+  }
+
+  @Get('attendance')
+  listAttendance(@Query('month') month?: string) {
+    return this.shiftsService.listAttendance(month);
   }
 
   @Get('attendance/current')

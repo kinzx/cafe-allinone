@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import {
   CreateShiftDto,
   CreateShiftRequestDto,
   UpdateShiftRequestStatusDto,
+  UpdateShiftWindowDto,
 } from './dto/shift.dto';
 
 interface ShiftRow {
@@ -42,6 +44,22 @@ interface AttendanceRow {
   overtime_minutes: number;
   note: string | null;
   created_at: Date;
+}
+
+interface ShiftWindowRow {
+  month: string;
+  mode: 'auto' | 'open' | 'closed';
+  open_at: Date | null;
+  close_at: Date | null;
+  updated_by: string | null;
+  updated_at: Date;
+}
+
+interface AttendanceListRow extends AttendanceRow {
+  user_name: string;
+  user_role: string;
+  shift_date: string | null;
+  shift_type: 'pagi' | 'malam' | null;
 }
 
 interface ShiftRequestRow {
@@ -195,11 +213,25 @@ export class ShiftsService {
       throw new BadRequestException('Anda sudah clock-in dan belum clock-out');
     }
 
+    let shiftId = dto.shiftId ?? null;
+    if (!shiftId) {
+      const todayShiftRes = await this.db.query<{ shift_id: string }>(
+        `SELECT sa.shift_id
+         FROM shift_assignments sa
+         INNER JOIN shifts s ON s.id = sa.shift_id
+         WHERE sa.user_id = $1 AND s.date = CURRENT_DATE
+         ORDER BY s.type ASC
+         LIMIT 1`,
+        [userId],
+      );
+      shiftId = todayShiftRes.rows[0]?.shift_id ?? null;
+    }
+
     const res = await this.db.query<AttendanceRow>(
       `INSERT INTO attendance (user_id, shift_id, clock_in, note)
        VALUES ($1, $2, NOW(), $3)
        RETURNING *`,
-      [userId, dto.shiftId ?? null, dto.note ?? null],
+      [userId, shiftId, dto.note ?? null],
     );
     const r = res.rows[0];
     return {
@@ -212,6 +244,42 @@ export class ShiftsService {
       overtimeMinutes: r.overtime_minutes,
       note: r.note,
     };
+  }
+
+  async listAttendance(month?: string) {
+    const params: unknown[] = [];
+    let where = '';
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      where = `WHERE to_char(COALESCE(a.clock_in, a.created_at), 'YYYY-MM') = $1`;
+      params.push(month);
+    }
+
+    const res = await this.db.query<AttendanceListRow>(
+      `SELECT a.*, u.name AS user_name, u.role AS user_role,
+              to_char(s.date, 'YYYY-MM-DD') AS shift_date, s.type AS shift_type
+       FROM attendance a
+       INNER JOIN users u ON u.id = a.user_id
+       LEFT JOIN shifts s ON s.id = a.shift_id
+       ${where}
+       ORDER BY COALESCE(a.clock_in, a.created_at) DESC
+       LIMIT 200`,
+      params,
+    );
+
+    return res.rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      userName: r.user_name,
+      userRole: r.user_role,
+      shiftId: r.shift_id,
+      shiftDate: r.shift_date,
+      shiftType: r.shift_type,
+      clockIn: r.clock_in,
+      clockOut: r.clock_out,
+      lateMinutes: r.late_minutes,
+      overtimeMinutes: r.overtime_minutes,
+      note: r.note,
+    }));
   }
 
   async clockOut(userId: string, dto: ClockOutDto) {
@@ -336,27 +404,265 @@ export class ShiftsService {
     }));
   }
 
-  async createShiftRequest(userId: string, dto: CreateShiftRequestDto) {
-    const date = dto.date.slice(0, 10);
-    const res = await this.db.query<ShiftRequestRow>(
-      `INSERT INTO shift_requests (user_id, date, shift_type, status, note)
-       VALUES ($1, $2, $3, 'pending', $4)
-       ON CONFLICT (user_id, date, shift_type)
-       DO UPDATE SET note = EXCLUDED.note, status = 'pending', updated_at = NOW()
-       RETURNING id, user_id, to_char(date, 'YYYY-MM-DD') AS date, shift_type,
-                 status, note, reviewed_by, reviewed_at, created_at, updated_at`,
-      [userId, date, dto.shiftType, dto.note ?? null],
+  private resolveMonth(month?: string): string {
+    if (month && /^\d{4}-\d{2}$/.test(month)) {
+      return month;
+    }
+    return new Date().toISOString().slice(0, 7);
+  }
+
+  async getShiftWindow(month?: string) {
+    const targetMonth = this.resolveMonth(month);
+    const res = await this.db.query<ShiftWindowRow>(
+      `SELECT month, mode, open_at, close_at, updated_by, updated_at
+       FROM shift_schedule_windows
+       WHERE month = $1`,
+      [targetMonth],
     );
-    const r = res.rows[0];
+    const row = res.rows[0];
+    if (!row) {
+      return {
+        month: targetMonth,
+        mode: 'closed' as const,
+        openAt: null,
+        closeAt: null,
+        isOpen: false,
+        reason: 'Owner belum membuka pengisian jadwal untuk bulan ini',
+      };
+    }
+
+    const now = new Date();
+    const openAt = row.open_at ? new Date(row.open_at) : null;
+    const closeAt = row.close_at ? new Date(row.close_at) : null;
+
+    let isOpen = false;
+    let reason = 'Pengisian jadwal sedang ditutup oleh owner';
+
+    if (row.mode === 'open') {
+      isOpen = true;
+      reason = 'Pengisian jadwal sedang dibuka oleh owner';
+    } else if (row.mode === 'auto') {
+      if (!openAt) {
+        isOpen = false;
+        reason = 'Jadwal buka otomatis belum diatur owner';
+      } else if (now < openAt) {
+        isOpen = false;
+        reason = `Pengisian jadwal akan dibuka otomatis pada ${openAt.toLocaleString('id-ID')}`;
+      } else if (closeAt && now > closeAt) {
+        isOpen = false;
+        reason = `Batas waktu pengisian jadwal telah berakhir pada ${closeAt.toLocaleString('id-ID')}`;
+      } else {
+        isOpen = true;
+        reason = closeAt
+          ? `Pengisian jadwal terbuka otomatis s/d ${closeAt.toLocaleString('id-ID')}`
+          : 'Pengisian jadwal sedang terbuka otomatis';
+      }
+    }
+
     return {
-      id: r.id,
-      userId: r.user_id,
-      date: r.date,
-      shiftType: r.shift_type,
-      status: r.status,
-      note: r.note,
-      createdAt: r.created_at,
+      month: row.month,
+      mode: row.mode,
+      openAt: openAt ? openAt.toISOString() : null,
+      closeAt: closeAt ? closeAt.toISOString() : null,
+      isOpen,
+      reason,
     };
+  }
+
+  async updateShiftWindow(userId: string, dto: UpdateShiftWindowDto) {
+    const openAt = dto.openAt ? new Date(dto.openAt) : null;
+    const closeAt = dto.closeAt ? new Date(dto.closeAt) : null;
+
+    if (openAt && closeAt && closeAt <= openAt) {
+      throw new BadRequestException(
+        'Waktu tutup otomatis harus setelah waktu buka otomatis',
+      );
+    }
+
+    await this.db.query(
+      `INSERT INTO shift_schedule_windows (month, mode, open_at, close_at, updated_by, updated_at)
+       VALUES ($1, $2, $3, $4, $5, NOW())
+       ON CONFLICT (month)
+       DO UPDATE SET
+         mode = EXCLUDED.mode,
+         open_at = EXCLUDED.open_at,
+         close_at = EXCLUDED.close_at,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = NOW()`,
+      [dto.month, dto.mode, openAt, closeAt, userId],
+    );
+
+    return this.getShiftWindow(dto.month);
+  }
+
+  async getMonthlyShiftSummary(month?: string) {
+    const targetMonth = this.resolveMonth(month);
+    const [window, shifts, requests, attendance] = await Promise.all([
+      this.getShiftWindow(targetMonth),
+      this.listShifts(targetMonth),
+      this.listShiftRequests('', true, targetMonth),
+      this.listAttendance(targetMonth),
+    ]);
+
+    const byUser = new Map<
+      string,
+      {
+        userId: string;
+        name: string;
+        role: string;
+        pagiCount: number;
+        malamCount: number;
+        liburCount: number;
+        attendanceCount: number;
+        lastFilledAt: string | null;
+        entries: {
+          date: string;
+          shiftType: 'pagi' | 'malam' | 'libur';
+          source: 'shift' | 'request';
+        }[];
+      }
+    >();
+
+    const ensureUser = (userId: string, name: string, role: string) => {
+      let item = byUser.get(userId);
+      if (!item) {
+        item = {
+          userId,
+          name,
+          role,
+          pagiCount: 0,
+          malamCount: 0,
+          liburCount: 0,
+          attendanceCount: 0,
+          lastFilledAt: null,
+          entries: [],
+        };
+        byUser.set(userId, item);
+      }
+      return item;
+    };
+
+    const seenKeys = new Set<string>();
+
+    for (const req of requests) {
+      if (req.status === 'rejected') continue;
+      const item = ensureUser(
+        req.userId,
+        req.userName ?? 'Karyawan',
+        req.userRole ?? 'barista',
+      );
+      const key = `${req.userId}|${req.date}|${req.shiftType}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        item.entries.push({
+          date: req.date,
+          shiftType: req.shiftType,
+          source: 'request',
+        });
+        if (req.shiftType === 'pagi') item.pagiCount += 1;
+        else if (req.shiftType === 'malam') item.malamCount += 1;
+        else item.liburCount += 1;
+      }
+      const createdIso = new Date(req.createdAt).toISOString();
+      if (!item.lastFilledAt || createdIso > item.lastFilledAt) {
+        item.lastFilledAt = createdIso;
+      }
+    }
+
+    for (const shift of shifts) {
+      for (const a of shift.assignments) {
+        const item = ensureUser(a.userId, a.name, a.role);
+        const key = `${a.userId}|${shift.date}|${shift.type}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          item.entries.push({
+            date: shift.date,
+            shiftType: shift.type,
+            source: 'shift',
+          });
+          if (shift.type === 'pagi') item.pagiCount += 1;
+          else item.malamCount += 1;
+        }
+      }
+    }
+
+    for (const att of attendance) {
+      const item = ensureUser(att.userId, att.userName, att.userRole);
+      item.attendanceCount += 1;
+    }
+
+    const participants = Array.from(byUser.values())
+      .map((p) => ({
+        ...p,
+        entries: p.entries.sort((a, b) => a.date.localeCompare(b.date)),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    return {
+      month: targetMonth,
+      window,
+      participants,
+    };
+  }
+
+  async createShiftRequest(
+    userId: string,
+    dto: CreateShiftRequestDto,
+    isManager = false,
+  ) {
+    const date = dto.date.slice(0, 10);
+    const month = date.slice(0, 7);
+
+    if (!isManager) {
+      const window = await this.getShiftWindow(month);
+      if (!window.isOpen) {
+        throw new ForbiddenException(window.reason);
+      }
+    }
+
+    return this.db.withTransaction(async (client) => {
+      const res = await client.query<ShiftRequestRow>(
+        `INSERT INTO shift_requests (user_id, date, shift_type, status, note)
+         VALUES ($1, $2, $3, 'approved', $4)
+         ON CONFLICT (user_id, date, shift_type)
+         DO UPDATE SET note = EXCLUDED.note, status = 'approved', updated_at = NOW()
+         RETURNING id, user_id, to_char(date, 'YYYY-MM-DD') AS date, shift_type,
+                   status, note, reviewed_by, reviewed_at, created_at, updated_at`,
+        [userId, date, dto.shiftType, dto.note ?? null],
+      );
+      const r = res.rows[0];
+
+      // Auto-fill shifts & shift_assignments for pagi/malam so it immediately shows in Shifts & Attendance
+      if (dto.shiftType === 'pagi' || dto.shiftType === 'malam') {
+        const startTime = dto.shiftType === 'pagi' ? '08:00' : '15:00';
+        const endTime = dto.shiftType === 'pagi' ? '16:00' : '23:00';
+        const shiftRes = await client.query<{ id: string }>(
+          `INSERT INTO shifts (date, type, slot_count, start_time, end_time)
+           VALUES ($1, $2, 4, $3, $4)
+           ON CONFLICT (date, type)
+           DO UPDATE SET slot_count = GREATEST(shifts.slot_count, 4)
+           RETURNING id`,
+          [date, dto.shiftType, startTime, endTime],
+        );
+        const shiftId = shiftRes.rows[0].id;
+        await client.query(
+          `INSERT INTO shift_assignments (shift_id, user_id)
+           VALUES ($1, $2)
+           ON CONFLICT (shift_id, user_id) DO NOTHING`,
+          [shiftId, userId],
+        );
+      }
+
+      return {
+        id: r.id,
+        userId: r.user_id,
+        date: r.date,
+        shiftType: r.shift_type,
+        status: r.status,
+        note: r.note,
+        createdAt: r.created_at,
+      };
+    });
   }
 
   async updateShiftRequestStatus(
@@ -389,20 +695,36 @@ export class ShiftsService {
   }
 
   async deleteShiftRequest(id: string, userId: string, isManager: boolean) {
-    const res = await this.db.query<ShiftRequestRow>(
-      `SELECT id, user_id, status FROM shift_requests WHERE id = $1`,
-      [id],
-    );
-    const existing = res.rows[0];
-    if (!existing) {
-      throw new NotFoundException('Pengajuan jadwal tidak ditemukan');
-    }
-    if (!isManager && existing.user_id !== userId) {
-      throw new BadRequestException(
-        'Tidak dapat menghapus pengajuan milik orang lain',
+    return this.db.withTransaction(async (client) => {
+      const res = await client.query<ShiftRequestRow>(
+        `SELECT id, user_id, to_char(date, 'YYYY-MM-DD') AS date, shift_type, status
+         FROM shift_requests WHERE id = $1`,
+        [id],
       );
-    }
-    await this.db.query('DELETE FROM shift_requests WHERE id = $1', [id]);
-    return { id, deleted: true };
+      const existing = res.rows[0];
+      if (!existing) {
+        throw new NotFoundException('Pengajuan jadwal tidak ditemukan');
+      }
+      if (!isManager && existing.user_id !== userId) {
+        throw new BadRequestException(
+          'Tidak dapat menghapus pengajuan milik orang lain',
+        );
+      }
+
+      if (existing.shift_type === 'pagi' || existing.shift_type === 'malam') {
+        await client.query(
+          `DELETE FROM shift_assignments sa
+           USING shifts s
+           WHERE sa.shift_id = s.id
+             AND sa.user_id = $1
+             AND s.date = $2
+             AND s.type = $3`,
+          [existing.user_id, existing.date, existing.shift_type],
+        );
+      }
+
+      await client.query('DELETE FROM shift_requests WHERE id = $1', [id]);
+      return { id, deleted: true };
+    });
   }
 }

@@ -149,11 +149,14 @@ fun BaristaHomeScreen(
                         contentDescription = null,
                         tint = Color.White,
                     )
+                    val todayShift = nextShift
+                    val isTodayShift = todayShift?.date?.take(10) == LocalDate.now().toString()
+                    val todayShiftLabel = if (todayShift?.type == "pagi") "PAGI" else "MALAM"
                     Text(
-                        text = "SHIFT BERIKUTNYA",
+                        text = if (isTodayShift) "HARI INI · SHIFT $todayShiftLabel" else "SHIFT BERIKUTNYA",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD4D4D8),
+                        color = if (isTodayShift) Color(0xFF6EE7B7) else Color(0xFFD4D4D8),
                     )
                 }
 

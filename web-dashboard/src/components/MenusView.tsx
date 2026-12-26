@@ -219,7 +219,7 @@ export function MenusView({ role }: MenusViewProps) {
           {/* Tambah Kategori Baru */}
           <form
             onSubmit={handleCreateCategory}
-            className="lg:col-span-4 liquid-glass rounded-3xl p-5 space-y-3"
+            className="lg:col-span-4 min-w-0 liquid-glass rounded-3xl p-5 space-y-3"
           >
             <h3 className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
               <FolderPlus className="w-4 h-4" /> Tambah Kategori
@@ -240,19 +240,19 @@ export function MenusView({ role }: MenusViewProps) {
                 className="flex-1 min-w-0 rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-sm text-zinc-950"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="number"
                 min={0}
                 value={newCatSort}
                 onChange={(e) => setNewCatSort(e.target.value)}
                 placeholder="Urutan (opsional)"
-                className="w-36 rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
+                className="flex-1 min-w-[120px] rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
               />
               <button
                 type="submit"
                 disabled={savingCat}
-                className="flex-1 px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
+                className="flex-1 min-w-fit whitespace-nowrap px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60"
               >
                 {savingCat ? 'Menyimpan...' : 'Simpan Kategori'}
               </button>

@@ -150,12 +150,59 @@ export interface Shift {
 export interface AttendanceRecord {
   id: string;
   userId: string;
+  userName?: string;
+  userRole?: string;
   shiftId: string | null;
+  shiftDate?: string | null;
+  shiftType?: 'pagi' | 'malam' | null;
   clockIn: string | null;
   clockOut: string | null;
   lateMinutes: number;
   overtimeMinutes: number;
   note: string | null;
+}
+
+export interface ShiftWindow {
+  month: string;
+  mode: 'auto' | 'open' | 'closed';
+  openAt: string | null;
+  closeAt: string | null;
+  isOpen: boolean;
+  reason: string;
+}
+
+export interface ShiftRequest {
+  id: string;
+  userId: string;
+  userName: string | null;
+  userRole: string | null;
+  date: string;
+  shiftType: 'pagi' | 'malam' | 'libur';
+  status: 'pending' | 'approved' | 'rejected';
+  note: string | null;
+  createdAt: string;
+}
+
+export interface MonthlyShiftParticipant {
+  userId: string;
+  name: string;
+  role: string;
+  pagiCount: number;
+  malamCount: number;
+  liburCount: number;
+  attendanceCount: number;
+  lastFilledAt: string | null;
+  entries: {
+    date: string;
+    shiftType: 'pagi' | 'malam' | 'libur';
+    source: 'shift' | 'request';
+  }[];
+}
+
+export interface MonthlyShiftSummary {
+  month: string;
+  window: ShiftWindow;
+  participants: MonthlyShiftParticipant[];
 }
 
 export interface DailyReport {

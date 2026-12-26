@@ -39,12 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cafe.pos.BuildConfig
 import com.cafe.pos.data.remote.RealtimeSocketClient
 import com.cafe.pos.data.repository.PosRepository
+import com.cafe.pos.notifications.OrderNotificationHelper
 import com.cafe.pos.printer.EscPosThermalPrinter
 import com.cafe.pos.ui.screens.BarSopScreen
 import com.cafe.pos.ui.screens.BaristaHomeScreen
@@ -61,6 +63,7 @@ fun PosApp(
     repository: PosRepository,
     printer: EscPosThermalPrinter,
 ) {
+    val context = LocalContext.current
     var loggedIn by remember { mutableStateOf(!repository.sessionStore.token.isNullOrBlank()) }
     var currentTab by remember { mutableIntStateOf(0) }
     var realtimeTick by remember { mutableIntStateOf(0) }
@@ -91,7 +94,21 @@ fun PosApp(
     DisposableEffect(loggedIn) {
         val wsClient = RealtimeSocketClient(
             wsUrl = BuildConfig.WS_URL,
-            onOrderEvent = { realtimeTick += 1 },
+            onOrderEvent = {
+                realtimeTick += 1
+                OrderNotificationHelper.show(
+                    context = context,
+                    title = "Update Pesanan Cafe",
+                    message = "Ada pesanan baru masuk atau pembayaran berhasil. Cek tab Antrian.",
+                )
+            },
+            onStockLow = { msg ->
+                OrderNotificationHelper.show(
+                    context = context,
+                    title = "Peringatan Stok Kritis",
+                    message = msg,
+                )
+            },
         )
         wsClient.connect()
         onDispose { wsClient.disconnect() }

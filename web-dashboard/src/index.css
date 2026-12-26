@@ -3,6 +3,14 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     color: #09090b;
     background-color: #efefef;
@@ -11,6 +19,15 @@
       radial-gradient(circle at 86% 16%, rgba(212, 212, 216, 0.6) 0%, transparent 42%),
       radial-gradient(circle at 52% 96%, rgba(24, 24, 27, 0.08) 0%, transparent 48%);
     background-attachment: fixed;
+  }
+
+  html.dark body {
+    color: #f4f4f5;
+    background-color: #09090b;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(63, 63, 70, 0.32) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(39, 39, 42, 0.42) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(255, 255, 255, 0.04) 0%, transparent 48%);
   }
 }
 
@@ -50,6 +67,37 @@
     border: 1px solid rgba(0, 0, 0, 0.09);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  html.dark .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(24, 24, 27, 0.78) 0%,
+      rgba(17, 17, 20, 0.68) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 12px 32px -12px rgba(0, 0, 0, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  html.dark .liquid-glass-dark {
+    background: linear-gradient(
+      145deg,
+      rgba(32, 32, 36, 0.94) 0%,
+      rgba(12, 12, 15, 0.92) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 16px 36px -12px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  html.dark .liquid-pill {
+    background: rgba(39, 39, 42, 0.72);
+    color: #f4f4f5;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   .anim-fade-up {
@@ -93,6 +141,152 @@
   textarea {
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
   }
+
+  html.dark input:not([type='checkbox']):not([type='radio']),
+  html.dark select,
+  html.dark textarea {
+    background-color: rgba(24, 24, 27, 0.85);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f4f4f5;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #71717a;
+  }
+
+  html.dark option {
+    background-color: #18181b;
+    color: #f4f4f5;
+  }
+}
+
+/* Monochrome dark mode surface, border, and typography overrides */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60,
+html.dark .bg-white\/50,
+html.dark .bg-white\/45,
+html.dark .bg-white\/40 {
+  background-color: rgba(24, 24, 27, 0.78);
+}
+
+html.dark .bg-zinc-50,
+html.dark .bg-zinc-100,
+html.dark .bg-zinc-100\/90,
+html.dark .bg-zinc-100\/80,
+html.dark .bg-zinc-100\/70 {
+  background-color: rgba(39, 39, 42, 0.72);
+}
+
+html.dark .bg-black\/\[0\.03\],
+html.dark .bg-black\/\[0\.04\] {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .bg-zinc-200 {
+  background-color: rgba(63, 63, 70, 0.75);
+}
+
+html.dark .focus\:bg-white\/90:focus,
+html.dark .focus\:bg-white:focus {
+  background-color: rgba(39, 39, 42, 0.92);
+}
+
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/90:hover,
+html.dark .hover\:bg-white\/80:hover,
+html.dark .hover\:bg-zinc-50:hover,
+html.dark .hover\:bg-zinc-100:hover,
+html.dark .hover\:bg-black\/5:hover {
+  background-color: rgba(63, 63, 70, 0.65);
+}
+
+html.dark .text-zinc-950,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800 {
+  color: #f4f4f5;
+}
+
+html.dark .text-zinc-700,
+html.dark .text-zinc-600 {
+  color: #d4d4d8;
+}
+
+html.dark .text-zinc-500 {
+  color: #a1a1aa;
+}
+
+html.dark .text-zinc-400 {
+  color: #a1a1aa;
+}
+
+html.dark .text-emerald-700 {
+  color: #34d399;
+}
+
+html.dark .border-black\/5,
+html.dark .border-black\/\[0\.05\],
+html.dark .border-black\/\[0\.06\],
+html.dark .border-black\/\[0\.07\],
+html.dark .border-black\/\[0\.08\],
+html.dark .border-black\/10,
+html.dark .border-black\/15,
+html.dark .border-black\/20,
+html.dark .border-zinc-100,
+html.dark .border-zinc-200,
+html.dark .border-zinc-300,
+html.dark .divide-black\/5 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-black\/10 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Preserve crisp high-contrast white pills inside dark liquid-glass surfaces */
+html.dark .liquid-glass-dark .bg-white,
+html.dark .liquid-glass-dark .hover\:bg-white:hover {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+html.dark .liquid-glass-dark .text-zinc-950 {
+  color: #09090b;
+}
+
+html.dark .liquid-glass-dark span.bg-zinc-950 {
+  background-color: #09090b;
+  color: #f4f4f5;
+}
+
+html.dark span.bg-zinc-950,
+html.dark button.bg-zinc-950 {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+html.dark div.bg-zinc-950 {
+  background-color: #27272a;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* Keep thermal receipt preview strictly paper-white on screen in dark mode */
+html.dark #thermal-receipt {
+  background-color: #ffffff;
+  color: #000000;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html.dark #thermal-receipt * {
+  color: #000000;
+  border-color: rgba(0, 0, 0, 0.25);
 }
 
 @keyframes dash-fade-up {
@@ -166,12 +360,23 @@
     transition: none !important;
     transform: none !important;
   }
+  html,
+  html.dark,
+  body,
+  html.dark body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    color-scheme: light !important;
+  }
   body * {
     visibility: hidden;
   }
   #thermal-receipt,
   #thermal-receipt * {
     visibility: visible;
+    color: #000000 !important;
+    border-color: #000000 !important;
   }
   #thermal-receipt {
     position: fixed;
@@ -187,6 +392,8 @@
   #report-print-area,
   #report-print-area * {
     visibility: visible;
+    color: #000000 !important;
+    border-color: #000000 !important;
   }
   #report-print-area {
     position: fixed;

@@ -9,10 +9,13 @@ import {
   LoginResponse,
   MenuCategory,
   MenuItem,
+  MonthlyShiftSummary,
   Order,
   PaymentMethod,
   RecipeItem,
   Shift,
+  ShiftRequest,
+  ShiftWindow,
   TableStatus,
   User,
   UserRole,
@@ -255,6 +258,41 @@ export const api = {
   // Shifts & Attendance
   getShifts: (month?: string) =>
     apiRequest<Shift[]>(month ? `/shifts?month=${encodeURIComponent(month)}` : '/shifts'),
+  getShiftWindow: (month: string) =>
+    apiRequest<ShiftWindow>(`/shifts/window?month=${encodeURIComponent(month)}`),
+  updateShiftWindow: (payload: {
+    month: string;
+    mode: 'auto' | 'open' | 'closed';
+    openAt?: string | null;
+    closeAt?: string | null;
+  }) =>
+    apiRequest<ShiftWindow>('/shifts/window', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getMonthlyShiftSummary: (month: string) =>
+    apiRequest<MonthlyShiftSummary>(
+      `/shifts/monthly-summary?month=${encodeURIComponent(month)}`,
+    ),
+  getShiftRequests: (month?: string) =>
+    apiRequest<ShiftRequest[]>(
+      month
+        ? `/shifts/requests?month=${encodeURIComponent(month)}`
+        : '/shifts/requests',
+    ),
+  createShiftRequest: (payload: {
+    date: string;
+    shiftType: 'pagi' | 'malam' | 'libur';
+    note?: string;
+  }) =>
+    apiRequest<ShiftRequest>('/shifts/requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteShiftRequest: (id: string) =>
+    apiRequest<{ id: string; deleted: boolean }>(`/shifts/requests/${id}`, {
+      method: 'DELETE',
+    }),
   createShift: (payload: {
     date: string;
     type: 'pagi' | 'malam';
@@ -271,6 +309,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ userId }),
     }),
+  getAttendance: (month?: string) =>
+    apiRequest<AttendanceRecord[]>(
+      month
+        ? `/attendance?month=${encodeURIComponent(month)}`
+        : '/attendance',
+    ),
   clockIn: (note?: string) =>
     apiRequest<AttendanceRecord>('/attendance/clock-in', {
       method: 'POST',

@@ -278,11 +278,11 @@ export function TablesQrView({ role }: TablesQrViewProps) {
       </div>
 
       {/* Table Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filteredTables.map((table) => (
           <div
             key={table.id}
-            className="liquid-glass rounded-3xl p-4 space-y-3"
+            className="min-w-0 liquid-glass rounded-3xl p-4 space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -308,14 +308,14 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-1 min-w-0">
               {canManageStatus && (
                 <select
                   value={table.status}
                   onChange={(e) =>
                     handleStatusChange(table.id, e.target.value as TableStatus)
                   }
-                  className="flex-1 rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
+                  className="flex-1 min-w-0 w-full rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
                 >
                   <option value="kosong">Kosong</option>
                   <option value="terisi">Terisi</option>
@@ -327,7 +327,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               <button
                 type="button"
                 onClick={() => setActiveQrTable(table)}
-                className="px-3 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center gap-1"
+                className="shrink-0 px-3 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center gap-1 whitespace-nowrap"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 QR

@@ -41,6 +41,10 @@ class SessionStore(context: Context) {
         get() = prefs.getBoolean("reminder_2h_enabled", true)
         set(value) = prefs.edit().putBoolean("reminder_2h_enabled", value).apply()
 
+    var darkMode: Boolean
+        get() = prefs.getBoolean("dark_mode", false)
+        set(value) = prefs.edit().putBoolean("dark_mode", value).apply()
+
     fun clearAuth() {
         prefs.edit()
             .remove("jwt_token")

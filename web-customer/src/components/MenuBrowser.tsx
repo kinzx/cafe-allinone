@@ -9,9 +9,11 @@ import {
   Clock,
   Coffee,
   Minus,
+  Moon,
   Plus,
   Search,
   ShoppingBag,
+  Sun,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -22,6 +24,7 @@ import {
 } from '@/lib/api';
 import { getCategoryIcon } from '@/lib/categoryIcon';
 import { formatRupiah, shortOrderCode } from '@/lib/format';
+import { useTheme } from '@/lib/theme';
 import {
   CartItem,
   MenuItem,
@@ -45,6 +48,7 @@ interface MenuBrowserProps {
 
 export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
   const router = useRouter();
+  const { isDark, toggleTheme } = useTheme();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<Record<string, CartItem>>({});
@@ -197,11 +201,24 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="px-2.5 py-1.5 rounded-full liquid-pill text-zinc-900 text-xs font-bold">
+            <div className="px-2.5 py-1.5 rounded-full liquid-pill text-zinc-900 dark:text-zinc-100 text-xs font-bold">
               Meja {table.number}
               {table.area ? ` · ${table.area}` : ''}
               {table.isMeetingRoom ? ' · Rapat' : ''}
             </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className="p-2 rounded-xl liquid-pill text-zinc-950 dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 transition"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
             {activeOrders.length > 0 && (
               <button
                 type="button"
@@ -356,7 +373,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                           className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-zinc-100"
                         />
                       ) : (
-                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-zinc-200/80 border border-white flex items-center justify-center shrink-0 text-zinc-800 shadow-inner">
+                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-zinc-200/80 dark:from-zinc-800 dark:to-zinc-900 border border-white dark:border-white/10 flex items-center justify-center shrink-0 text-zinc-800 dark:text-zinc-200 shadow-inner">
                           <CatIcon className="w-7 h-7" />
                         </div>
                       )}
