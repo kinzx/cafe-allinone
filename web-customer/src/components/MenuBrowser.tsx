@@ -283,7 +283,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
       <main className="px-4 pt-4 space-y-6">
         {/* Compact Latest Active Order Pill */}
         {activeOrders.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 anim-fade-up">
             <Link
               href={`/m/${encodeURIComponent(token)}/order/${encodeURIComponent(activeOrders[0].id)}`}
               className="flex-1 min-w-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl liquid-glass hover:bg-white/80 transition"
@@ -327,7 +327,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
           filteredCategories.map((category) => {
             const CatIcon = getCategoryIcon(category.name);
             return (
-            <section key={category.id} className="space-y-3">
+            <section key={category.id} className="space-y-3 anim-fade-up">
               <div className="flex items-center justify-between px-1">
                 <h2 className="font-bold text-base tracking-tight text-zinc-950 flex items-center gap-1.5">
                   <CatIcon className="w-4 h-4 text-zinc-700" />
@@ -421,7 +421,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
 
       {/* Floating Dark Liquid Glass Cart Bar */}
       {totalQty > 0 && (
-        <div className="fixed bottom-4 inset-x-0 z-40 px-4 max-w-lg mx-auto">
+        <div className="fixed bottom-4 inset-x-0 z-40 px-4 max-w-lg mx-auto anim-slide-up">
           <button
             type="button"
             onClick={() => setCartOpen(true)}

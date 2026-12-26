@@ -248,7 +248,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col md:flex-row">
       {/* Dark Liquid Glass Sidebar (Collapsible) */}
       {sidebarOpen && (
-        <aside className="w-full md:w-60 lg:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-3 lg:m-4 md:rounded-3xl md:sticky md:top-4 md:max-h-[calc(100vh-2rem)]">
+        <aside className="anim-slide-in-left w-full md:w-60 lg:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-3 lg:m-4 md:rounded-3xl md:sticky md:top-4 md:max-h-[calc(100vh-2rem)]">
           <div className="p-4 flex items-center justify-between gap-2 border-b border-white/10">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
@@ -334,7 +334,7 @@ export default function App() {
         }`}
       >
         {!sidebarOpen && (
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-3 flex items-center gap-2 anim-fade-in">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -354,34 +354,36 @@ export default function App() {
             </span>
           </div>
         )}
-        {activeTab === 'pos' && canUsePos && (
-          <PosCashierView
-            cashierName={user.name}
-            onPaymentSuccess={(order) => {
-              seenPaidIdsRef.current?.add(order.id);
-              pushPaymentPopup(order, 'Pembayaran POS Berhasil');
-            }}
-          />
-        )}
-        {activeTab === 'orders' && (
-          <LiveOrdersView
-            role={user.role}
-            onPaymentConfirmed={(order) => {
-              seenPaidIdsRef.current?.add(order.id);
-              pushPaymentPopup(order, 'Pembayaran Kasir Dikonfirmasi');
-            }}
-          />
-        )}
-        {activeTab === 'cash' && canUsePos && <CashSessionView />}
-        {activeTab === 'menus' && <MenusView role={user.role} />}
-        {activeTab === 'tables' && <TablesQrView role={user.role} />}
-        {activeTab === 'stock' && <StockRecipesView role={user.role} />}
-        {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
-        {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
-        {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
-        {activeTab === 'users' && isManagerOrOwner && (
-          <UsersView currentUser={user} />
-        )}
+        <div key={activeTab} className="anim-fade-up">
+          {activeTab === 'pos' && canUsePos && (
+            <PosCashierView
+              cashierName={user.name}
+              onPaymentSuccess={(order) => {
+                seenPaidIdsRef.current?.add(order.id);
+                pushPaymentPopup(order, 'Pembayaran POS Berhasil');
+              }}
+            />
+          )}
+          {activeTab === 'orders' && (
+            <LiveOrdersView
+              role={user.role}
+              onPaymentConfirmed={(order) => {
+                seenPaidIdsRef.current?.add(order.id);
+                pushPaymentPopup(order, 'Pembayaran Kasir Dikonfirmasi');
+              }}
+            />
+          )}
+          {activeTab === 'cash' && canUsePos && <CashSessionView />}
+          {activeTab === 'menus' && <MenusView role={user.role} />}
+          {activeTab === 'tables' && <TablesQrView role={user.role} />}
+          {activeTab === 'stock' && <StockRecipesView role={user.role} />}
+          {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
+          {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
+          {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
+          {activeTab === 'users' && isManagerOrOwner && (
+            <UsersView currentUser={user} />
+          )}
+        </div>
       </main>
 
       {/* Payment Success Popup Notifications */}
@@ -393,7 +395,7 @@ export default function App() {
           {paymentPopups.map((popup) => (
             <div
               key={popup.id}
-              className="pointer-events-auto liquid-glass-dark text-white rounded-2xl p-4 shadow-2xl border border-white/15 flex items-start gap-3"
+              className="anim-slide-in-right pointer-events-auto liquid-glass-dark text-white rounded-2xl p-4 shadow-2xl border border-white/15 flex items-start gap-3"
             >
               <div className="w-9 h-9 rounded-xl bg-white text-zinc-950 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-5 h-5" />

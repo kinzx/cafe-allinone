@@ -1,5 +1,13 @@
 package com.cafe.pos.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +69,12 @@ fun PosApp(
         colors = listOf(Color(0xFFF4F4F6), Color(0xFFE7E7EC)),
     )
 
-    if (!loggedIn) {
+    Crossfade(
+        targetState = loggedIn,
+        animationSpec = tween(260),
+        label = "auth_crossfade",
+    ) { isLoggedIn ->
+    if (!isLoggedIn) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,7 +85,7 @@ fun PosApp(
                 onLoginSuccess = { loggedIn = true },
             )
         }
-        return
+        return@Crossfade
     }
 
     DisposableEffect(loggedIn) {
@@ -163,18 +176,29 @@ fun PosApp(
                 .background(ambientBackdrop)
                 .padding(innerPadding),
         ) {
-            when (currentTab) {
-                0 -> BaristaHomeScreen(
-                    repository = repository,
-                    refreshSignal = realtimeTick,
-                    onOpenQueue = { currentTab = 1 },
-                    onOpenSchedule = { currentTab = 2 },
-                    onOpenSop = { currentTab = 3 },
-                )
-                1 -> BaristaQueueScreen(repository = repository, refreshSignal = realtimeTick)
-                2 -> BaristaScheduleScreen(repository = repository)
-                3 -> BarSopScreen(repository = repository)
+            AnimatedContent(
+                targetState = currentTab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { dir * it / 8 }) togetherWith
+                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -dir * it / 8 })
+                },
+                label = "barista_tab_transition",
+            ) { tab ->
+                when (tab) {
+                    0 -> BaristaHomeScreen(
+                        repository = repository,
+                        refreshSignal = realtimeTick,
+                        onOpenQueue = { currentTab = 1 },
+                        onOpenSchedule = { currentTab = 2 },
+                        onOpenSop = { currentTab = 3 },
+                    )
+                    1 -> BaristaQueueScreen(repository = repository, refreshSignal = realtimeTick)
+                    2 -> BaristaScheduleScreen(repository = repository)
+                    3 -> BarSopScreen(repository = repository)
+                }
             }
         }
+    }
     }
 }
