@@ -20,6 +20,7 @@ import {
   fetchActiveTableOrders,
   initiateQrisPayment,
 } from '@/lib/api';
+import { getCategoryIcon } from '@/lib/categoryIcon';
 import { formatRupiah, shortOrderCode } from '@/lib/format';
 import {
   CartItem,
@@ -257,20 +258,24 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
           >
             Semua
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setSelectedCategoryId(cat.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                selectedCategoryId === cat.id
-                  ? 'liquid-glass-dark text-white'
-                  : 'liquid-pill text-zinc-700 hover:bg-white'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const CatIcon = getCategoryIcon(cat.name);
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategoryId(cat.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  selectedCategoryId === cat.id
+                    ? 'liquid-glass-dark text-white'
+                    : 'liquid-pill text-zinc-700 hover:bg-white'
+                }`}
+              >
+                <CatIcon className="w-3.5 h-3.5" />
+                {cat.name}
+              </button>
+            );
+          })}
         </div>
       </header>
 
@@ -319,10 +324,13 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
             </p>
           </div>
         ) : (
-          filteredCategories.map((category) => (
+          filteredCategories.map((category) => {
+            const CatIcon = getCategoryIcon(category.name);
+            return (
             <section key={category.id} className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h2 className="font-bold text-base tracking-tight text-zinc-950">
+                <h2 className="font-bold text-base tracking-tight text-zinc-950 flex items-center gap-1.5">
+                  <CatIcon className="w-4 h-4 text-zinc-700" />
                   {category.name}
                 </h2>
                 <span className="text-xs text-zinc-500">
@@ -349,7 +357,7 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                         />
                       ) : (
                         <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-zinc-200/80 border border-white flex items-center justify-center shrink-0 text-zinc-800 shadow-inner">
-                          <Coffee className="w-7 h-7" />
+                          <CatIcon className="w-7 h-7" />
                         </div>
                       )}
 
@@ -406,7 +414,8 @@ export function MenuBrowser({ token, initialData }: MenuBrowserProps) {
                 })}
               </div>
             </section>
-          ))
+            );
+          })
         )}
       </main>
 
