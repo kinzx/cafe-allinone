@@ -37,9 +37,15 @@ export function LoginView({ onSuccess }: LoginViewProps) {
         onClick={toggleTheme}
         title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
         aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-        className="fixed top-5 right-5 p-2.5 rounded-2xl liquid-pill text-zinc-900 dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 transition"
+        className={`fixed top-5 right-5 z-20 p-2.5 rounded-2xl liquid-pill hover:bg-white transition ${
+          isDark ? 'text-zinc-100' : 'text-zinc-950'
+        }`}
       >
-        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        {isDark ? (
+          <Sun className="w-4 h-4" strokeWidth={2} />
+        ) : (
+          <Moon className="w-4 h-4" strokeWidth={2} />
+        )}
       </button>
       <div className="w-full max-w-md liquid-glass rounded-[2rem] p-8">
         <div className="w-14 h-14 rounded-2xl liquid-glass-dark text-white flex items-center justify-center mx-auto mb-4">

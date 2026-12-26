@@ -372,12 +372,14 @@ export default function App() {
               onClick={toggleTheme}
               title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
               aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className="p-2 rounded-2xl liquid-pill text-zinc-900 dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 transition"
+              className={`p-2 rounded-2xl liquid-pill hover:bg-white transition ${
+                isDark ? 'text-zinc-100' : 'text-zinc-950'
+              }`}
             >
               {isDark ? (
-                <Sun className="w-4 h-4" />
+                <Sun className="w-4 h-4" strokeWidth={2} />
               ) : (
-                <Moon className="w-4 h-4" />
+                <Moon className="w-4 h-4" strokeWidth={2} />
               )}
             </button>
             <span className="text-xs text-zinc-500 capitalize">

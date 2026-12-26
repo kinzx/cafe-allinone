@@ -505,69 +505,71 @@ export function PosCashierView({
         </div>
       )}
 
-      {/* ==================== MOBILE LOYVERSE-STYLE LAYOUT ==================== */}
+      {/* ==================== MOBILE MONOCHROME GLASS LAYOUT ==================== */}
       <div className="md:hidden space-y-2.5">
-        {/* Top Ticket Bar */}
-        <div className="liquid-glass-dark text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setShowTicketSheet(true)}
-            className="inline-flex items-center gap-2 font-bold text-sm"
-          >
-            <span>Tiket</span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-white/40 bg-white/10 text-xs font-bold tabular-nums">
-              <Receipt className="w-3 h-3" />
-              {totalQty}
-            </span>
-          </button>
+        {/* Unified Ticket & Action Card */}
+        <div className="liquid-glass-dark text-white rounded-2xl p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowTicketSheet(true)}
+              className="inline-flex items-center gap-2 font-bold text-sm"
+            >
+              <span>Tiket</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-white/25 bg-white/10 text-xs font-bold tabular-nums">
+                <Receipt className="w-3 h-3" />
+                {totalQty}
+              </span>
+            </button>
 
-          <div className="flex items-center gap-1.5">
-            {savedTickets.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowSavedModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 text-[11px] font-semibold"
-              >
-                <Bookmark className="w-3.5 h-3.5" />
-                {savedTickets.length}
-              </button>
-            )}
-            {cartList.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setCart({})}
-                className="p-1.5 rounded-xl bg-white/10 text-zinc-300 hover:text-white"
-                aria-label="Kosongkan tiket"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {savedTickets.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowSavedModal(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[11px] font-semibold hover:bg-white/20"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  {savedTickets.length}
+                </button>
+              )}
+              {cartList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCart({})}
+                  className="p-1.5 rounded-xl bg-white/10 border border-white/15 text-zinc-300 hover:text-white hover:bg-white/20"
+                  aria-label="Kosongkan tiket"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Split SIMPAN | BAYAR Action Bar (Loyverse-style) */}
-        <div className="grid grid-cols-2 rounded-2xl overflow-hidden shadow-md border border-black/15">
-          <button
-            type="button"
-            disabled={cartList.length === 0 || submitting}
-            onClick={handleSaveTicket}
-            className="py-3.5 px-3 bg-emerald-600 text-white font-bold text-sm tracking-wide uppercase hover:bg-emerald-700 active:bg-emerald-800 disabled:bg-emerald-600/50 transition border-r border-white/25"
-          >
-            Simpan
-          </button>
-          <button
-            type="button"
-            disabled={cartList.length === 0 || submitting}
-            onClick={() => setShowTicketSheet(true)}
-            className="py-2.5 px-3 bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 disabled:bg-emerald-600/50 transition flex flex-col items-center justify-center leading-tight"
-          >
-            <span className="font-bold text-xs tracking-wide uppercase">
-              Bayar
-            </span>
-            <span className="font-semibold text-sm tabular-nums">
-              {formatRupiah(total)}
-            </span>
-          </button>
+          <div className="grid grid-cols-[1fr_1.6fr] gap-2">
+            <button
+              type="button"
+              disabled={cartList.length === 0 || submitting}
+              onClick={handleSaveTicket}
+              className="py-2.5 px-3 rounded-xl bg-white/10 text-white border border-white/15 font-semibold text-xs tracking-wide uppercase hover:bg-white/20 disabled:opacity-40 transition inline-flex items-center justify-center gap-1.5"
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              Simpan
+            </button>
+            <button
+              type="button"
+              disabled={cartList.length === 0 || submitting}
+              onClick={() => setShowTicketSheet(true)}
+              className="py-2.5 px-3 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 disabled:bg-white/20 disabled:text-zinc-400 transition flex items-center justify-center gap-1.5 leading-tight"
+            >
+              <span className="font-bold text-xs tracking-wide uppercase">
+                Bayar
+              </span>
+              <span className="font-bold text-xs tabular-nums">
+                · {formatRupiah(total)}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Category Dropdown + Search Icon Button */}
@@ -667,7 +669,7 @@ export function PosCashierView({
                         {menu.name}
                       </p>
                       {inCart && (
-                        <p className="text-[11px] text-emerald-700 font-semibold">
+                        <p className="text-[11px] text-zinc-600 font-semibold">
                           {inCart.qty}× di tiket
                         </p>
                       )}
