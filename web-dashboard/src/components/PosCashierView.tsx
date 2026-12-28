@@ -6,7 +6,6 @@ import {
   Loader2,
   Minus,
   Plus,
-  Printer,
   Receipt,
   Search,
   ShoppingBag,
@@ -15,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { getCategoryIcon } from '../lib/categoryIcon';
-import { formatRupiah, shortOrderCode } from '../lib/format';
+import { formatRupiah } from '../lib/format';
 import { getPrinterSettings } from '../lib/settings';
 import {
   CafeTable,
@@ -25,6 +24,7 @@ import {
   PaymentMethod,
 } from '../lib/types';
 import { LiquidSelect } from './LiquidGlassPickers';
+import { ThermalReceiptModal } from './ThermalReceiptModal';
 
 interface PosCashierViewProps {
   cashierName: string;
@@ -247,7 +247,6 @@ export function PosCashierView({
       });
 
       const tableObj = tables.find((t) => t.id === selectedTableId);
-      const printerPrefs = getPrinterSettings();
       setReceiptOrder({
         order,
         method: paymentMethod,
@@ -256,9 +255,6 @@ export function PosCashierView({
           ? { cashPaid: cashTenderedNum, change: cashTenderedNum - total }
           : {}),
       });
-      if (printerPrefs.autoPrint) {
-        window.setTimeout(() => window.print(), 250);
-      }
       onPaymentSuccess?.({
         ...order,
         tableNumber: tableObj?.number ?? order.tableNumber,
@@ -901,118 +897,20 @@ export function PosCashierView({
         )}
 
       {/* Thermal Receipt Print Modal */}
-      {receiptOrder &&
-        createPortal(
-          <div
-            className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setReceiptOrder(null);
-            }}
-          >
-            <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 relative animate-modal-in">
-              <button
-                type="button"
-                onClick={() => setReceiptOrder(null)}
-                className="absolute right-4 top-4 p-1.5 rounded-xl text-zinc-500 hover:bg-black/5"
-                aria-label="Tutup struk"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div
-                id="thermal-receipt"
-                className="bg-white rounded-2xl border border-black/10 p-4 font-mono text-xs text-black space-y-2"
-              >
-                <div className="text-center border-b border-dashed border-black/30 pb-2">
-                  <p className="font-bold text-sm">
-                    {getPrinterSettings().storeName || 'CAFE ALL-IN-ONE'}
-                  </p>
-                  {getPrinterSettings().storeAddress && (
-                    <p className="text-[10px]">
-                      {getPrinterSettings().storeAddress}
-                    </p>
-                  )}
-                  <p className="text-[10px]">
-                    {new Date(receiptOrder.order.createdAt).toLocaleString(
-                      'id-ID',
-                    )}
-                  </p>
-                </div>
-
-                <div className="text-[11px] space-y-0.5 border-b border-dashed border-black/30 pb-2">
-                  <div className="flex justify-between">
-                    <span>Order: {shortOrderCode(receiptOrder.order.id)}</span>
-                    <span>{receiptOrder.tableLabel}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Kasir: {cashierName}</span>
-                    <span>{receiptOrder.method.toUpperCase()}</span>
-                  </div>
-                  {receiptOrder.order.customerName && (
-                    <div>Cust: {receiptOrder.order.customerName}</div>
-                  )}
-                </div>
-
-                <div className="space-y-1 border-b border-dashed border-black/30 pb-2">
-                  {(receiptOrder.order.items ?? []).map((item) => (
-                    <div key={item.id}>
-                      <div>{item.menuName || 'Menu'}</div>
-                      <div className="flex justify-between text-[11px]">
-                        <span>
-                          {item.qty} x {formatRupiah(item.price)}
-                        </span>
-                        <span>{formatRupiah(item.price * item.qty)}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-0.5 font-bold">
-                  <div className="flex justify-between">
-                    <span>TOTAL</span>
-                    <span>{formatRupiah(receiptOrder.order.total)}</span>
-                  </div>
-                  {receiptOrder.cashPaid !== undefined && (
-                    <>
-                      <div className="flex justify-between font-normal text-[11px]">
-                        <span>Tunai</span>
-                        <span>{formatRupiah(receiptOrder.cashPaid)}</span>
-                      </div>
-                      <div className="flex justify-between font-normal text-[11px]">
-                        <span>Kembalian</span>
-                        <span>{formatRupiah(receiptOrder.change ?? 0)}</span>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <p className="text-center text-[10px] pt-2 border-t border-dashed border-black/30">
-                  {getPrinterSettings().receiptFooter ||
-                    'Terima kasih atas kunjungan Anda'}
-                </p>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="flex-1 py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
-                >
-                  <Printer className="w-4 h-4" />
-                  Cetak Struk {getPrinterSettings().paperSize}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReceiptOrder(null)}
-                  className="px-4 py-2.5 rounded-xl liquid-pill text-zinc-900 text-xs font-semibold hover:bg-white"
-                >
-                  Selesai
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {receiptOrder && (
+        <ThermalReceiptModal
+          receipt={{
+            order: receiptOrder.order,
+            methodLabel: receiptOrder.method.toUpperCase(),
+            tableLabel: receiptOrder.tableLabel,
+            cashierName,
+            cashPaid: receiptOrder.cashPaid,
+            change: receiptOrder.change,
+          }}
+          autoPrint={getPrinterSettings().autoPrint}
+          onClose={() => setReceiptOrder(null)}
+        />
+      )}
     </div>
   );
 }

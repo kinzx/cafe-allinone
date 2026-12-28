@@ -12,6 +12,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Printer,
   QrCode,
   Settings,
   ShieldCheck,
@@ -34,16 +35,21 @@ import { SettingsView } from './components/SettingsView';
 import { ShiftsAttendanceView } from './components/ShiftsAttendanceView';
 import { StockRecipesView } from './components/StockRecipesView';
 import { TablesQrView } from './components/TablesQrView';
+import {
+  ThermalReceiptData,
+  ThermalReceiptModal,
+} from './components/ThermalReceiptModal';
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { formatRupiah, shortOrderCode } from './lib/format';
-import { useUiSettings } from './lib/settings';
+import { getPrinterSettings, useUiSettings } from './lib/settings';
 import { useTheme } from './lib/theme';
 import { Order, User } from './lib/types';
 
 interface PaymentPopupItem {
   id: string;
   orderId: string;
+  order: Order;
   title: string;
   subtitle: string;
   total: number;
@@ -99,8 +105,29 @@ export default function App() {
   );
   const [liveBadgeCount, setLiveBadgeCount] = useState(0);
   const [paymentPopups, setPaymentPopups] = useState<PaymentPopupItem[]>([]);
+  const [activeReceipt, setActiveReceipt] = useState<{
+    data: ThermalReceiptData;
+    autoPrint: boolean;
+  } | null>(null);
   const prevBadgeRef = useRef<number | null>(null);
   const seenPaidIdsRef = useRef<Set<string> | null>(null);
+
+  const openOrderReceipt = (
+    order: Order,
+    methodLabel: string,
+    cashierName: string,
+    autoPrint = false,
+  ) => {
+    setActiveReceipt({
+      data: {
+        order,
+        methodLabel,
+        tableLabel: order.tableNumber ? `Meja ${order.tableNumber}` : 'Takeaway',
+        cashierName,
+      },
+      autoPrint,
+    });
+  };
 
   const pushPaymentPopup = (order: Order, sourceLabel?: string) => {
     const code = shortOrderCode(order.id);
@@ -109,6 +136,7 @@ export default function App() {
     const item: PaymentPopupItem = {
       id: `${order.id}-${Date.now()}`,
       orderId: order.id,
+      order,
       title: sourceLabel || 'Pembayaran Berhasil',
       subtitle: `${code} · ${tablePart} · ${customerPart}`,
       total: order.total,
@@ -120,7 +148,7 @@ export default function App() {
     });
     window.setTimeout(() => {
       setPaymentPopups((prev) => prev.filter((p) => p.id !== item.id));
-    }, 8000);
+    }, 10000);
   };
 
   useEffect(() => {
@@ -168,6 +196,14 @@ export default function App() {
             if (!seenPaidIdsRef.current.has(order.id)) {
               seenPaidIdsRef.current.add(order.id);
               pushPaymentPopup(order, 'Pembayaran Berhasil · Masuk Antrian');
+              if (getPrinterSettings().autoPrint) {
+                openOrderReceipt(
+                  order,
+                  order.source === 'qr' ? 'QRIS' : 'KASIR',
+                  user.name,
+                  true,
+                );
+              }
             }
           }
         }
@@ -490,6 +526,7 @@ export default function App() {
           {activeTab === 'orders' && (
             <LiveOrdersView
               role={user.role}
+              cashierName={user.name}
               onPaymentConfirmed={(order) => {
                 seenPaidIdsRef.current?.add(order.id);
                 pushPaymentPopup(order, 'Pembayaran Kasir Dikonfirmasi');
@@ -541,18 +578,38 @@ export default function App() {
                   <span className="text-xs font-bold text-white">
                     {formatRupiah(popup.total)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('orders');
-                      setPaymentPopups((prev) =>
-                        prev.filter((p) => p.id !== popup.id),
-                      );
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-white text-zinc-950 text-[10px] font-bold hover:bg-zinc-200 transition"
-                  >
-                    Lihat Antrian
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openOrderReceipt(
+                          popup.order,
+                          popup.order.source === 'qr' ? 'QRIS' : 'KASIR',
+                          user.name,
+                          false,
+                        );
+                        setPaymentPopups((prev) =>
+                          prev.filter((p) => p.id !== popup.id),
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 border border-white/20 text-white text-[10px] font-bold hover:bg-white/25 transition"
+                    >
+                      <Printer className="w-3 h-3" />
+                      Nota
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('orders');
+                        setPaymentPopups((prev) =>
+                          prev.filter((p) => p.id !== popup.id),
+                        );
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white text-zinc-950 text-[10px] font-bold hover:bg-zinc-200 transition"
+                    >
+                      Antrian
+                    </button>
+                  </div>
                 </div>
               </div>
               <button
@@ -570,6 +627,14 @@ export default function App() {
             </div>
           ))}
         </div>
+      )}
+
+      {activeReceipt && (
+        <ThermalReceiptModal
+          receipt={activeReceipt.data}
+          autoPrint={activeReceipt.autoPrint}
+          onClose={() => setActiveReceipt(null)}
+        />
       )}
     </div>
   );

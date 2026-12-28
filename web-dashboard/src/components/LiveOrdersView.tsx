@@ -5,16 +5,23 @@ import {
   Coffee,
   CreditCard,
   Loader2,
+  Printer,
   RefreshCw,
   XCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatRupiah, formatTime, shortOrderCode } from '../lib/format';
+import { getPrinterSettings } from '../lib/settings';
 import { Order, PaymentMethod, UserRole } from '../lib/types';
 import { LiquidSelect } from './LiquidGlassPickers';
+import {
+  ThermalReceiptData,
+  ThermalReceiptModal,
+} from './ThermalReceiptModal';
 
 interface LiveOrdersViewProps {
   role: UserRole;
+  cashierName?: string;
   onPaymentConfirmed?: (order: Order) => void;
 }
 
@@ -33,6 +40,7 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
 
 export function LiveOrdersView({
   role,
+  cashierName = 'Kasir',
   onPaymentConfirmed,
 }: LiveOrdersViewProps) {
   const canConfirmPos =
@@ -49,6 +57,10 @@ export function LiveOrdersView({
   const [payMethodMap, setPayMethodMap] = useState<
     Record<string, PaymentMethod>
   >({});
+  const [receipt, setReceipt] = useState<{
+    data: ThermalReceiptData;
+    autoPrint: boolean;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(
@@ -101,10 +113,23 @@ export function LiveOrdersView({
       const method = payMethodMap[orderId] ?? 'cash';
       const confirmed = await api.confirmPayment(orderId, method);
       const matched = pendingPayments.find((o) => o.id === orderId);
-      onPaymentConfirmed?.({
+      const mergedOrder: Order = {
         ...confirmed,
         tableNumber: confirmed.tableNumber ?? matched?.tableNumber ?? null,
         customerName: confirmed.customerName ?? matched?.customerName ?? null,
+        items: confirmed.items ?? matched?.items,
+      };
+      onPaymentConfirmed?.(mergedOrder);
+      setReceipt({
+        data: {
+          order: mergedOrder,
+          methodLabel: method.toUpperCase(),
+          tableLabel: mergedOrder.tableNumber
+            ? `Meja ${mergedOrder.tableNumber}`
+            : 'Takeaway',
+          cashierName,
+        },
+        autoPrint: getPrinterSettings().autoPrint,
       });
       await loadData(true);
     } catch (err) {
@@ -288,6 +313,28 @@ export function LiveOrdersView({
                       </span>
 
                       <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReceipt({
+                              data: {
+                                order,
+                                methodLabel:
+                                  order.source === 'qr' ? 'QRIS' : 'KASIR',
+                                tableLabel: order.tableNumber
+                                  ? `Meja ${order.tableNumber}`
+                                  : 'Takeaway',
+                                cashierName,
+                              },
+                              autoPrint: false,
+                            })
+                          }
+                          title="Cetak nota"
+                          className="px-2.5 py-1.5 rounded-xl liquid-pill text-zinc-900 text-xs font-semibold hover:bg-white inline-flex items-center gap-1"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          Nota
+                        </button>
                         {(order.status === 'dibayar' ||
                           order.status === 'antrian') && (
                           <button
@@ -438,6 +485,14 @@ export function LiveOrdersView({
           </section>
         )}
       </div>
+
+      {receipt && (
+        <ThermalReceiptModal
+          receipt={receipt.data}
+          autoPrint={receipt.autoPrint}
+          onClose={() => setReceipt(null)}
+        />
+      )}
     </div>
   );
 }
