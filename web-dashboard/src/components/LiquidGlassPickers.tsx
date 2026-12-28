@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 
 const MONTHS_FULL = [
@@ -47,28 +48,79 @@ function getCurrentMonthIso(): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
 }
 
-function usePopoverClose(
-  ref: React.RefObject<HTMLDivElement | null>,
+interface PopoverStyle {
+  top: number;
+  left: number;
+}
+
+function usePortalPopover(
+  triggerRef: React.RefObject<HTMLButtonElement | null>,
+  popoverRef: React.RefObject<HTMLDivElement | null>,
   open: boolean,
   onClose: () => void,
-) {
+  width: number,
+  estimatedHeight: number,
+  align: 'left' | 'right',
+): PopoverStyle {
+  const [pos, setPos] = useState<PopoverStyle>({ top: 0, left: 0 });
+
+  const updatePosition = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const gap = 8;
+    const margin = 12;
+
+    let left = align === 'right' ? rect.right - width : rect.left;
+    if (left + width > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - width - margin);
+    }
+    if (left < margin) left = margin;
+
+    let top = rect.bottom + gap;
+    if (top + estimatedHeight > window.innerHeight - margin) {
+      const aboveTop = rect.top - estimatedHeight - gap;
+      if (aboveTop >= margin) {
+        top = aboveTop;
+      } else {
+        top = Math.max(margin, window.innerHeight - estimatedHeight - margin);
+      }
+    }
+
+    setPos({ top, left });
+  }, [triggerRef, width, estimatedHeight, align]);
+
   useEffect(() => {
     if (!open) return;
+    updatePosition();
+
     const handlePointer = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      ) {
+        return;
       }
+      onClose();
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+
     document.addEventListener('mousedown', handlePointer);
     document.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
     return () => {
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [ref, open, onClose]);
+  }, [open, updatePosition, triggerRef, popoverRef, onClose]);
+
+  return pos;
 }
 
 interface LiquidMonthPickerProps {
@@ -85,8 +137,10 @@ export function LiquidMonthPicker({
   className = '',
 }: LiquidMonthPickerProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  usePopoverClose(containerRef, open, () => setOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const pos = usePortalPopover(triggerRef, popoverRef, open, close, 256, 290, align);
 
   const [parsedYear, parsedMonth] = useMemo(() => {
     const [y, m] = (value || getCurrentMonthIso()).split('-').map(Number);
@@ -107,8 +161,9 @@ export function LiquidMonthPicker({
   const thisMonth = now.getMonth();
 
   return (
-    <div ref={containerRef} className={`relative inline-block ${className}`}>
+    <div className={`relative inline-block ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="w-full inline-flex items-center justify-between gap-2 rounded-xl liquid-pill px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white transition"
@@ -123,81 +178,83 @@ export function LiquidMonthPicker({
         </span>
       </button>
 
-      {open && (
-        <div
-          className={`anim-pop absolute top-full mt-2 z-50 w-64 rounded-3xl liquid-popover p-4 space-y-3 ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setViewYear((y) => y - 1)}
-              className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
-              aria-label="Tahun sebelumnya"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-sm font-bold text-zinc-950 tabular-nums">
-              {viewYear}
-            </span>
-            <button
-              type="button"
-              onClick={() => setViewYear((y) => y + 1)}
-              className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
-              aria-label="Tahun berikutnya"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: pos.top, left: pos.left }}
+            className="anim-pop fixed z-[9999] w-64 rounded-3xl liquid-popover p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setViewYear((y) => y - 1)}
+                className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                aria-label="Tahun sebelumnya"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-sm font-bold text-zinc-950 tabular-nums">
+                {viewYear}
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewYear((y) => y + 1)}
+                className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                aria-label="Tahun berikutnya"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
-            {MONTHS_SHORT.map((label, idx) => {
-              const isSelected = viewYear === parsedYear && idx === parsedMonth;
-              const isCurrent = viewYear === thisYear && idx === thisMonth;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    onChange(`${viewYear}-${pad2(idx + 1)}`);
-                    setOpen(false);
-                  }}
-                  className={`py-2 rounded-xl text-xs font-semibold transition ${
-                    isSelected
-                      ? 'bg-zinc-950 text-white'
-                      : isCurrent
-                        ? 'bg-black/[0.06] text-zinc-950 ring-1 ring-zinc-500/40 hover:bg-black/10'
-                        : 'text-zinc-700 hover:bg-black/[0.06]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {MONTHS_SHORT.map((label, idx) => {
+                const isSelected = viewYear === parsedYear && idx === parsedMonth;
+                const isCurrent = viewYear === thisYear && idx === thisMonth;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      onChange(`${viewYear}-${pad2(idx + 1)}`);
+                      setOpen(false);
+                    }}
+                    className={`py-2 rounded-xl text-xs font-semibold transition ${
+                      isSelected
+                        ? 'bg-zinc-950 text-white'
+                        : isCurrent
+                          ? 'bg-black/[0.06] text-zinc-950 ring-1 ring-zinc-500/40 hover:bg-black/10'
+                          : 'text-zinc-700 hover:bg-black/[0.06]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="pt-2 border-t border-black/10 flex justify-between items-center">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-950"
-            >
-              Tutup
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onChange(getCurrentMonthIso());
-                setOpen(false);
-              }}
-              className="text-[11px] font-bold text-zinc-950 hover:underline"
-            >
-              Bulan Ini
-            </button>
-          </div>
-        </div>
-      )}
+            <div className="pt-2 border-t border-black/10 flex justify-between items-center">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-950"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(getCurrentMonthIso());
+                  setOpen(false);
+                }}
+                className="text-[11px] font-bold text-zinc-950 hover:underline"
+              >
+                Bulan Ini
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -218,8 +275,10 @@ export function LiquidDatePicker({
   className = '',
 }: LiquidDatePickerProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  usePopoverClose(containerRef, open, () => setOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const pos = usePortalPopover(triggerRef, popoverRef, open, close, 288, 340, align);
 
   const todayIso = getTodayIso();
   const [parsedYear, parsedMonth, parsedDay] = useMemo(() => {
@@ -270,8 +329,9 @@ export function LiquidDatePicker({
   };
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
@@ -287,91 +347,94 @@ export function LiquidDatePicker({
         </span>
       </button>
 
-      {open && !disabled && (
-        <div
-          className={`anim-pop absolute top-full mt-2 z-50 w-72 rounded-3xl liquid-popover p-4 space-y-3 ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={prevMonth}
-              className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
-              aria-label="Bulan sebelumnya"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-xs font-bold text-zinc-950">
-              {MONTHS_FULL[viewMonth]} {viewYear}
-            </span>
-            <button
-              type="button"
-              onClick={nextMonth}
-              className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
-              aria-label="Bulan berikutnya"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {WEEKDAYS.map((day) => (
-              <div
-                key={day}
-                className="text-[10px] font-semibold text-zinc-500 py-1"
+      {open &&
+        !disabled &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: pos.top, left: pos.left }}
+            className="anim-pop fixed z-[9999] w-72 rounded-3xl liquid-popover p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={prevMonth}
+                className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                aria-label="Bulan sebelumnya"
               >
-                {day}
-              </div>
-            ))}
-            {calendarCells.map((day, idx) => {
-              if (day === null) return <div key={`empty-${idx}`} />;
-              const iso = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(day)}`;
-              const isSelected = iso === value;
-              const isToday = iso === todayIso;
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  onClick={() => {
-                    onChange(iso);
-                    setOpen(false);
-                  }}
-                  className={`h-8 w-8 mx-auto rounded-xl text-xs font-semibold tabular-nums transition ${
-                    isSelected
-                      ? 'bg-zinc-950 text-white'
-                      : isToday
-                        ? 'bg-black/[0.06] text-zinc-950 ring-1 ring-zinc-500/40 hover:bg-black/10'
-                        : 'text-zinc-700 hover:bg-black/[0.06]'
-                  }`}
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-zinc-950">
+                {MONTHS_FULL[viewMonth]} {viewYear}
+              </span>
+              <button
+                type="button"
+                onClick={nextMonth}
+                className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                aria-label="Bulan berikutnya"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {WEEKDAYS.map((day) => (
+                <div
+                  key={day}
+                  className="text-[10px] font-semibold text-zinc-500 py-1"
                 >
                   {day}
-                </button>
-              );
-            })}
-          </div>
+                </div>
+              ))}
+              {calendarCells.map((day, idx) => {
+                if (day === null) return <div key={`empty-${idx}`} />;
+                const iso = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(day)}`;
+                const isSelected = iso === value;
+                const isToday = iso === todayIso;
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    onClick={() => {
+                      onChange(iso);
+                      setOpen(false);
+                    }}
+                    className={`h-8 w-8 mx-auto rounded-xl text-xs font-semibold tabular-nums transition ${
+                      isSelected
+                        ? 'bg-zinc-950 text-white'
+                        : isToday
+                          ? 'bg-black/[0.06] text-zinc-950 ring-1 ring-zinc-500/40 hover:bg-black/10'
+                          : 'text-zinc-700 hover:bg-black/[0.06]'
+                    }`}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="pt-2 border-t border-black/10 flex justify-between items-center">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-950"
-            >
-              Tutup
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onChange(todayIso);
-                setOpen(false);
-              }}
-              className="text-[11px] font-bold text-zinc-950 hover:underline"
-            >
-              Hari Ini
-            </button>
-          </div>
-        </div>
-      )}
+            <div className="pt-2 border-t border-black/10 flex justify-between items-center">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-950"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(todayIso);
+                  setOpen(false);
+                }}
+                className="text-[11px] font-bold text-zinc-950 hover:underline"
+              >
+                Hari Ini
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -396,8 +459,10 @@ export function LiquidTimePicker({
   className = '',
 }: LiquidTimePickerProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  usePopoverClose(containerRef, open, () => setOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const pos = usePortalPopover(triggerRef, popoverRef, open, close, 224, 270, align);
 
   const [hh, mm] = useMemo(() => {
     const parts = (value || '08:00').split(':');
@@ -405,8 +470,9 @@ export function LiquidTimePicker({
   }, [value]);
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
@@ -422,82 +488,85 @@ export function LiquidTimePicker({
         </span>
       </button>
 
-      {open && !disabled && (
-        <div
-          className={`anim-pop absolute top-full mt-2 z-50 w-56 rounded-3xl liquid-popover p-3.5 space-y-2.5 ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
-          <div className="flex flex-wrap gap-1">
-            {PRESET_TIMES.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => {
-                  onChange(preset);
-                  setOpen(false);
-                }}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold tabular-nums transition ${
-                  value === preset
-                    ? 'bg-zinc-950 text-white'
-                    : 'bg-black/[0.05] text-zinc-700 hover:bg-black/10'
-                }`}
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
-            <div>
-              <p className="text-[10px] font-semibold text-zinc-500 uppercase text-center mb-1">
-                Jam
-              </p>
-              <div className="h-40 overflow-y-auto space-y-1 pr-0.5">
-                {HOURS.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    onClick={() => onChange(`${h}:${mm}`)}
-                    className={`w-full py-1.5 rounded-xl text-xs font-semibold tabular-nums transition ${
-                      h === hh
-                        ? 'bg-zinc-950 text-white'
-                        : 'text-zinc-700 hover:bg-black/[0.06]'
-                    }`}
-                  >
-                    {h}
-                  </button>
-                ))}
-              </div>
+      {open &&
+        !disabled &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: pos.top, left: pos.left }}
+            className="anim-pop fixed z-[9999] w-56 rounded-3xl liquid-popover p-3.5 space-y-2.5"
+          >
+            <div className="flex flex-wrap gap-1">
+              {PRESET_TIMES.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    onChange(preset);
+                    setOpen(false);
+                  }}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold tabular-nums transition ${
+                    value === preset
+                      ? 'bg-zinc-950 text-white'
+                      : 'bg-black/[0.05] text-zinc-700 hover:bg-black/10'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
             </div>
 
-            <div>
-              <p className="text-[10px] font-semibold text-zinc-500 uppercase text-center mb-1">
-                Menit
-              </p>
-              <div className="h-40 overflow-y-auto space-y-1 pr-0.5">
-                {MINUTES.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => {
-                      onChange(`${hh}:${m}`);
-                      setOpen(false);
-                    }}
-                    className={`w-full py-1.5 rounded-xl text-xs font-semibold tabular-nums transition ${
-                      m === mm
-                        ? 'bg-zinc-950 text-white'
-                        : 'text-zinc-700 hover:bg-black/[0.06]'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
+              <div>
+                <p className="text-[10px] font-semibold text-zinc-500 uppercase text-center mb-1">
+                  Jam
+                </p>
+                <div className="h-40 overflow-y-auto space-y-1 pr-0.5">
+                  {HOURS.map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => onChange(`${h}:${mm}`)}
+                      className={`w-full py-1.5 rounded-xl text-xs font-semibold tabular-nums transition ${
+                        h === hh
+                          ? 'bg-zinc-950 text-white'
+                          : 'text-zinc-700 hover:bg-black/[0.06]'
+                      }`}
+                    >
+                      {h}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold text-zinc-500 uppercase text-center mb-1">
+                  Menit
+                </p>
+                <div className="h-40 overflow-y-auto space-y-1 pr-0.5">
+                  {MINUTES.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        onChange(`${hh}:${m}`);
+                        setOpen(false);
+                      }}
+                      className={`w-full py-1.5 rounded-xl text-xs font-semibold tabular-nums transition ${
+                        m === mm
+                          ? 'bg-zinc-950 text-white'
+                          : 'text-zinc-700 hover:bg-black/[0.06]'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
