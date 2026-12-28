@@ -18,6 +18,11 @@ import {
   User,
   UserRole,
 } from '../lib/types';
+import {
+  LiquidDatePicker,
+  LiquidMonthPicker,
+  LiquidTimePicker,
+} from './LiquidGlassPickers';
 
 interface ShiftsAttendanceViewProps {
   role: UserRole;
@@ -234,21 +239,16 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
           </p>
         </div>
 
-        <input
-          type="month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="rounded-xl liquid-pill px-3 py-2 text-xs font-semibold text-zinc-950"
-        />
+        <LiquidMonthPicker value={month} onChange={setMonth} align="right" />
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-zinc-950 text-white text-xs">
+        <div className="p-3.5 rounded-2xl bg-zinc-950 text-white text-xs animate-fade-in">
           {error}
         </div>
       )}
       {message && (
-        <div className="p-3.5 rounded-2xl liquid-glass border border-black/15 text-xs font-semibold text-zinc-950">
+        <div className="p-3.5 rounded-2xl liquid-glass border border-black/15 text-xs font-semibold text-zinc-950 animate-fade-in">
           {message}
         </div>
       )}
@@ -363,13 +363,10 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-          <input
-            type="date"
-            required
-            disabled={!canFillNow || busy}
+          <LiquidDatePicker
             value={reqDate}
-            onChange={(e) => setReqDate(e.target.value)}
-            className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950 disabled:opacity-50"
+            onChange={setReqDate}
+            disabled={!canFillNow || busy}
           />
           <select
             disabled={!canFillNow || busy}
@@ -419,7 +416,7 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
             {participants.map((p) => (
               <div
                 key={p.userId}
-                className="rounded-2xl bg-white/75 border border-black/[0.08] p-4 space-y-2.5"
+                className="rounded-2xl bg-white/75 border border-black/[0.08] p-4 space-y-2.5 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -547,13 +544,7 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
             <Plus className="w-4 h-4" /> Buat Jadwal Shift Manual
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
-            />
+            <LiquidDatePicker value={date} onChange={setDate} />
             <select
               value={type}
               onChange={(e) => {
@@ -572,20 +563,8 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
               <option value="pagi">Shift Pagi</option>
               <option value="malam">Shift Malam</option>
             </select>
-            <input
-              type="time"
-              required
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
-            />
-            <input
-              type="time"
-              required
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
-            />
+            <LiquidTimePicker value={startTime} onChange={setStartTime} />
+            <LiquidTimePicker value={endTime} onChange={setEndTime} />
             <input
               type="number"
               min={1}
@@ -616,7 +595,7 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
           shifts.map((shift) => (
             <div
               key={shift.id}
-              className="liquid-glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-4"
+              className="liquid-glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-4 transition-all duration-150 hover:shadow-md"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">

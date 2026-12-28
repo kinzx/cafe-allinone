@@ -3,6 +3,7 @@ import { Download, FileSpreadsheet, Loader2, Printer, RefreshCw } from 'lucide-r
 import { api } from '../lib/api';
 import { formatRupiah } from '../lib/format';
 import { DailyReport } from '../lib/types';
+import { LiquidDatePicker } from './LiquidGlassPickers';
 
 export function ReportsView() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -128,12 +129,7 @@ export function ReportsView() {
         </div>
 
         <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="rounded-xl liquid-pill px-3 py-2 text-xs font-semibold text-zinc-950"
-          />
+          <LiquidDatePicker value={date} onChange={setDate} align="right" />
           <button
             type="button"
             onClick={loadReport}
