@@ -29,6 +29,47 @@
       radial-gradient(circle at 86% 16%, rgba(39, 39, 42, 0.42) 0%, transparent 42%),
       radial-gradient(circle at 52% 96%, rgba(255, 255, 255, 0.04) 0%, transparent 48%);
   }
+
+  /* Optional color palettes from Settings */
+  html[data-palette='espresso'] body {
+    background-color: #f3ede5;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(255, 251, 245, 0.96) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(214, 195, 173, 0.55) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(60, 35, 16, 0.1) 0%, transparent 48%);
+  }
+
+  html.dark[data-palette='espresso'] body {
+    background-color: #16110d;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(120, 82, 48, 0.24) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(60, 35, 16, 0.42) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(255, 245, 230, 0.04) 0%, transparent 48%);
+  }
+
+  html[data-palette='slate'] body {
+    background-color: #edf2f7;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.96) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(191, 207, 224, 0.55) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(15, 23, 42, 0.08) 0%, transparent 48%);
+  }
+
+  html.dark[data-palette='slate'] body {
+    background-color: #0b1120;
+    background-image:
+      radial-gradient(circle at 14% 10%, rgba(51, 65, 85, 0.42) 0%, transparent 44%),
+      radial-gradient(circle at 86% 16%, rgba(30, 41, 59, 0.55) 0%, transparent 42%),
+      radial-gradient(circle at 52% 96%, rgba(226, 232, 240, 0.04) 0%, transparent 48%);
+  }
+
+  html[data-animations='off'] *,
+  html[data-animations='off'] *::before,
+  html[data-animations='off'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer components {
@@ -468,7 +509,7 @@ html.dark #thermal-receipt * {
     position: fixed;
     left: 0;
     top: 0;
-    width: 58mm;
+    width: var(--receipt-width, 58mm);
     background: #ffffff !important;
     color: #000000 !important;
     box-shadow: none !important;

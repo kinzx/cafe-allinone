@@ -711,3 +711,265 @@ export function LiquidSelect({
     </div>
   );
 }
+
+interface LiquidDateTimePickerProps {
+  value: string; // YYYY-MM-DDTHH:mm or ''
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  align?: 'left' | 'right';
+  className?: string;
+}
+
+export function LiquidDateTimePicker({
+  value,
+  onChange,
+  placeholder = 'Pilih tanggal & waktu',
+  disabled = false,
+  align = 'left',
+  className = '',
+}: LiquidDateTimePickerProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const pos = usePortalPopover(triggerRef, popoverRef, open, close, 376, 360, align);
+
+  const todayIso = getTodayIso();
+  const [datePart, timePart] = useMemo(() => {
+    if (!value || !value.includes('T')) return ['', ''];
+    const [d, t] = value.split('T');
+    return [d || '', (t || '08:00').slice(0, 5)];
+  }, [value]);
+
+  const effectiveDate = datePart || todayIso;
+  const effectiveTime = timePart || '08:00';
+  const [hh, mm] = effectiveTime.split(':').map((p) => pad2(Number(p) || 0));
+
+  const [parsedYear, parsedMonth, parsedDay] = useMemo(() => {
+    const [y, m, d] = effectiveDate.split('-').map(Number);
+    const now = new Date();
+    return [
+      Number.isFinite(y) ? y : now.getFullYear(),
+      Number.isFinite(m) && m >= 1 && m <= 12 ? m - 1 : now.getMonth(),
+      Number.isFinite(d) && d >= 1 && d <= 31 ? d : now.getDate(),
+    ];
+  }, [effectiveDate]);
+
+  const [viewYear, setViewYear] = useState(parsedYear);
+  const [viewMonth, setViewMonth] = useState(parsedMonth);
+
+  useEffect(() => {
+    if (open) {
+      setViewYear(parsedYear);
+      setViewMonth(parsedMonth);
+    }
+  }, [open, parsedYear, parsedMonth]);
+
+  const calendarCells = useMemo(() => {
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const cells: (number | null)[] = [];
+    for (let i = 0; i < firstDay; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    return cells;
+  }, [viewYear, viewMonth]);
+
+  const prevMonth = () => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const nextMonth = () => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const displayLabel = datePart
+    ? `${parsedDay} ${MONTHS_SHORT[parsedMonth]} ${parsedYear} · ${hh}:${mm}`
+    : placeholder;
+
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full inline-flex items-center justify-between gap-2 rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50 transition"
+        aria-expanded={open}
+        aria-label="Pilih tanggal dan waktu"
+      >
+        <span
+          className={`inline-flex items-center gap-2 truncate tabular-nums ${
+            datePart ? '' : 'text-zinc-500 font-medium'
+          }`}
+        >
+          <Calendar className="w-3.5 h-3.5 opacity-70 shrink-0" />
+          <span className="truncate">{displayLabel}</span>
+        </span>
+      </button>
+
+      {open &&
+        !disabled &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: pos.top, left: pos.left }}
+            className="anim-pop fixed z-[9999] w-[min(94vw,376px)] rounded-3xl liquid-popover p-4 space-y-3"
+          >
+            <div className="grid grid-cols-[1fr_108px] gap-3">
+              {/* Calendar column */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={prevMonth}
+                    className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                    aria-label="Bulan sebelumnya"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-xs font-bold text-zinc-950">
+                    {MONTHS_SHORT[viewMonth]} {viewYear}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={nextMonth}
+                    className="p-1.5 rounded-xl liquid-pill text-zinc-900 hover:bg-white"
+                    aria-label="Bulan berikutnya"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-7 gap-0.5 text-center">
+                  {WEEKDAYS.map((day) => (
+                    <div
+                      key={day}
+                      className="text-[10px] font-semibold text-zinc-500 py-0.5"
+                    >
+                      {day}
+                    </div>
+                  ))}
+                  {calendarCells.map((day, idx) => {
+                    if (day === null) return <div key={`empty-${idx}`} />;
+                    const iso = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(day)}`;
+                    const isSelected = iso === datePart;
+                    const isToday = iso === todayIso;
+                    return (
+                      <button
+                        key={iso}
+                        type="button"
+                        onClick={() => onChange(`${iso}T${hh}:${mm}`)}
+                        className={`h-7 w-7 mx-auto rounded-lg text-[11px] font-semibold tabular-nums transition ${
+                          isSelected
+                            ? 'bg-zinc-950 text-white'
+                            : isToday
+                              ? 'bg-black/[0.06] text-zinc-950 ring-1 ring-zinc-500/40 hover:bg-black/10'
+                              : 'text-zinc-700 hover:bg-black/[0.06]'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Time columns */}
+              <div className="border-l border-black/10 pl-2.5 grid grid-cols-2 gap-1.5">
+                <div>
+                  <p className="text-[9px] font-semibold text-zinc-500 uppercase text-center mb-1">
+                    Jam
+                  </p>
+                  <div className="h-[208px] overflow-y-auto space-y-0.5 pr-0.5">
+                    {HOURS.map((h) => (
+                      <button
+                        key={h}
+                        type="button"
+                        onClick={() => onChange(`${effectiveDate}T${h}:${mm}`)}
+                        className={`w-full py-1 rounded-lg text-[11px] font-semibold tabular-nums transition ${
+                          h === hh
+                            ? 'bg-zinc-950 text-white'
+                            : 'text-zinc-700 hover:bg-black/[0.06]'
+                        }`}
+                      >
+                        {h}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[9px] font-semibold text-zinc-500 uppercase text-center mb-1">
+                    Mnt
+                  </p>
+                  <div className="h-[208px] overflow-y-auto space-y-0.5 pr-0.5">
+                    {MINUTES.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onChange(`${effectiveDate}T${hh}:${m}`)}
+                        className={`w-full py-1 rounded-lg text-[11px] font-semibold tabular-nums transition ${
+                          m === mm
+                            ? 'bg-zinc-950 text-white'
+                            : 'text-zinc-700 hover:bg-black/[0.06]'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-black/10 flex justify-between items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-950"
+              >
+                Hapus
+              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    const roundedMin = Math.floor(now.getMinutes() / 5) * 5;
+                    onChange(
+                      `${getTodayIso()}T${pad2(now.getHours())}:${pad2(roundedMin)}`,
+                    );
+                  }}
+                  className="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950"
+                >
+                  Sekarang
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="px-3 py-1 rounded-lg bg-zinc-950 text-white text-[11px] font-bold"
+                >
+                  Selesai
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

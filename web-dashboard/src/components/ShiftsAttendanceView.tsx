@@ -20,6 +20,7 @@ import {
 } from '../lib/types';
 import {
   LiquidDatePicker,
+  LiquidDateTimePicker,
   LiquidMonthPicker,
   LiquidSelect,
   LiquidTimePicker,
@@ -374,28 +375,26 @@ export function ShiftsAttendanceView({
 
         {canManage && (
           <div className="pt-3 border-t border-black/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-            <label className="space-y-1">
-              <span className="text-[11px] font-semibold text-zinc-600">
+            <div className="space-y-1">
+              <span className="block text-[11px] font-semibold text-zinc-600">
                 Buka Otomatis (opsional)
               </span>
-              <input
-                type="datetime-local"
+              <LiquidDateTimePicker
                 value={autoOpenAt}
-                onChange={(e) => setAutoOpenAt(e.target.value)}
-                className="w-full rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
+                onChange={setAutoOpenAt}
+                placeholder="Pilih tgl & jam buka"
               />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] font-semibold text-zinc-600">
+            </div>
+            <div className="space-y-1">
+              <span className="block text-[11px] font-semibold text-zinc-600">
                 Tutup Otomatis (opsional)
               </span>
-              <input
-                type="datetime-local"
+              <LiquidDateTimePicker
                 value={autoCloseAt}
-                onChange={(e) => setAutoCloseAt(e.target.value)}
-                className="w-full rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
+                onChange={setAutoCloseAt}
+                placeholder="Pilih tgl & jam tutup"
               />
-            </label>
+            </div>
             <button
               type="button"
               disabled={busy}

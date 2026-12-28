@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   Sun,
@@ -27,12 +28,14 @@ import { LoginView } from './components/LoginView';
 import { MenusView } from './components/MenusView';
 import { PosCashierView } from './components/PosCashierView';
 import { ReportsView } from './components/ReportsView';
+import { SettingsView } from './components/SettingsView';
 import { ShiftsAttendanceView } from './components/ShiftsAttendanceView';
 import { StockRecipesView } from './components/StockRecipesView';
 import { TablesQrView } from './components/TablesQrView';
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { formatRupiah, shortOrderCode } from './lib/format';
+import { useUiSettings } from './lib/settings';
 import { useTheme } from './lib/theme';
 import { Order, User } from './lib/types';
 
@@ -54,7 +57,8 @@ type TabKey =
   | 'shifts'
   | 'reports'
   | 'audit'
-  | 'users';
+  | 'users'
+  | 'settings';
 
 function playOrderChime(): void {
   try {
@@ -82,6 +86,8 @@ function playOrderChime(): void {
 
 export default function App() {
   const { isDark, toggleTheme } = useTheme();
+  const { settings: uiSettings, updateSettings: updateUiSettings } =
+    useUiSettings();
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>('pos');
@@ -139,7 +145,8 @@ export default function App() {
     const canSeePos =
       user.role === 'owner' ||
       user.role === 'manager' ||
-      user.role === 'kasir';
+      user.role === 'kasir' ||
+      user.role === 'barista';
 
     let mounted = true;
     const poll = async () => {
@@ -211,7 +218,8 @@ export default function App() {
   }
 
   const isManagerOrOwner = user.role === 'owner' || user.role === 'manager';
-  const canUsePos = isManagerOrOwner || user.role === 'kasir';
+  const canUsePos =
+    isManagerOrOwner || user.role === 'kasir' || user.role === 'barista';
 
   const navItems: {
     key: TabKey;
@@ -246,19 +254,62 @@ export default function App() {
       show: isManagerOrOwner,
     },
     { key: 'users', label: 'Karyawan', icon: Users, show: isManagerOrOwner },
+    { key: 'settings', label: 'Pengaturan', icon: Settings, show: true },
   ];
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Dark Liquid Glass Sidebar (Collapsible) */}
-      {sidebarOpen && (
-        <aside className="anim-slide-in-left w-full md:w-60 lg:w-64 liquid-glass-dark text-white flex flex-col shrink-0 md:m-3 lg:m-4 md:rounded-3xl md:sticky md:top-4 md:max-h-[calc(100vh-2rem)]">
-          <div className="p-4 flex items-center justify-between gap-2 border-b border-white/10">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
-                <Coffee className="w-5 h-5" />
+      {/* Mobile Sidebar Backdrop */}
+      <div
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 z-30 bg-black/50 backdrop-blur-sm transition-opacity duration-200 md:hidden ${
+          sidebarOpen
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Dark Liquid Glass Sidebar (Slide drawer on mobile, minimalist icon rail when collapsed on desktop) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 max-w-[82vw] liquid-glass-dark text-white flex flex-col shrink-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-3 lg:top-4 md:h-[calc(100vh-1.5rem)] lg:h-[calc(100vh-2rem)] md:rounded-3xl md:translate-x-0 md:m-3 lg:m-4 overflow-hidden ${
+          sidebarOpen
+            ? 'translate-x-0 opacity-100 md:w-60 lg:w-64'
+            : '-translate-x-full pointer-events-none md:pointer-events-auto md:w-[72px]'
+        }`}
+      >
+        <div className="flex flex-col h-full w-full">
+          {/* Header: Brand + Collapse / Minimalist Expand button */}
+          <div
+            className={`p-3.5 flex items-center border-b border-white/10 ${
+              sidebarOpen
+                ? 'justify-between gap-2'
+                : 'md:justify-center justify-between gap-2'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (!sidebarOpen) setSidebarOpen(true);
+              }}
+              title={sidebarOpen ? 'Cafe All-in-One' : 'Buka Sidebar'}
+              aria-label={sidebarOpen ? 'Cafe All-in-One' : 'Buka Sidebar'}
+              className={`flex items-center gap-3 min-w-0 text-left ${
+                sidebarOpen ? 'cursor-default' : 'md:justify-center cursor-pointer active:scale-95 transition-transform'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0 hover:bg-white/15 transition-colors">
+                {sidebarOpen ? (
+                  <Coffee className="w-5 h-5" />
+                ) : (
+                  <PanelLeftOpen className="w-5 h-5" />
+                )}
               </div>
-              <div className="min-w-0">
+              <div
+                className={`min-w-0 transition-opacity duration-200 ${
+                  sidebarOpen ? 'opacity-100' : 'md:hidden opacity-0'
+                }`}
+              >
                 <h1 className="font-bold text-sm tracking-tight leading-tight truncate">
                   Cafe All-in-One
                 </h1>
@@ -266,19 +317,22 @@ export default function App() {
                   {user.name} · {user.role}
                 </p>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              title="Tutup Sidebar"
-              aria-label="Tutup Sidebar"
-              className="p-1.5 rounded-xl text-zinc-400 hover:bg-white/10 hover:text-white transition shrink-0"
-            >
-              <PanelLeftClose className="w-4 h-4" />
             </button>
+            {sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                title="Perkecil Sidebar"
+                aria-label="Perkecil Sidebar"
+                className="p-1.5 rounded-xl text-zinc-400 hover:bg-white/10 hover:text-white active:scale-[0.96] transition-all duration-150 shrink-0"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          <nav className="p-3 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-y-auto flex-1">
+          {/* Nav Items */}
+          <nav className="p-2.5 flex flex-col gap-1.5 overflow-y-auto overflow-x-hidden flex-1">
             {navItems
               .filter((item) => item.show)
               .map((item) => {
@@ -288,23 +342,39 @@ export default function App() {
                   <button
                     key={item.key}
                     type="button"
+                    title={!sidebarOpen ? item.label : undefined}
+                    aria-label={item.label}
                     onClick={() => {
                       setActiveTab(item.key);
-                      if (window.innerWidth < 1024) setSidebarOpen(false);
+                      if (window.innerWidth < 768) setSidebarOpen(false);
                     }}
-                    className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
+                    className={`relative flex items-center rounded-2xl text-xs font-semibold whitespace-nowrap active:scale-[0.97] transition-all duration-150 ${
+                      sidebarOpen
+                        ? 'justify-between gap-2 px-3.5 py-2.5'
+                        : 'md:justify-center md:px-0 md:py-2.5 md:w-12 md:h-11 md:mx-auto justify-between gap-2 px-3.5 py-2.5'
+                    } ${
                       isActive
                         ? 'bg-white text-zinc-950 shadow-sm'
                         : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {item.label}
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                      <span
+                        className={`truncate ${
+                          sidebarOpen ? 'inline' : 'md:hidden inline'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
                     </span>
                     {item.badge !== undefined && item.badge > 0 && (
                       <span
-                        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                        className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                          sidebarOpen
+                            ? ''
+                            : 'md:absolute md:top-0.5 md:right-0.5 md:min-w-[16px] md:h-4 md:text-[9px]'
+                        } ${
                           isActive
                             ? 'bg-zinc-950 text-white'
                             : 'bg-white text-zinc-950'
@@ -318,46 +388,57 @@ export default function App() {
               })}
           </nav>
 
-          <div className="p-3 border-t border-white/10 space-y-1">
+          {/* Footer Actions */}
+          <div className="p-2.5 border-t border-white/10 space-y-1">
             <button
               type="button"
               onClick={toggleTheme}
               title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
               aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white transition"
+              className={`w-full flex items-center rounded-xl text-xs font-semibold text-zinc-300 hover:bg-white/10 hover:text-white active:scale-[0.97] transition-all duration-150 ${
+                sidebarOpen
+                  ? 'justify-start gap-2.5 px-3.5 py-2'
+                  : 'md:justify-center md:px-0 md:w-12 md:h-10 md:mx-auto justify-start gap-2.5 px-3.5 py-2'
+              }`}
             >
               {isDark ? (
-                <Sun className="w-4 h-4" />
+                <Sun className="w-[18px] h-[18px] shrink-0" />
               ) : (
-                <Moon className="w-4 h-4" />
+                <Moon className="w-[18px] h-[18px] shrink-0" />
               )}
-              {isDark ? 'Mode Terang' : 'Mode Gelap'}
+              <span className={sidebarOpen ? 'inline' : 'md:hidden inline'}>
+                {isDark ? 'Mode Terang' : 'Mode Gelap'}
+              </span>
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition"
+              title={!sidebarOpen ? 'Keluar' : undefined}
+              aria-label="Keluar"
+              className={`w-full flex items-center rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white active:scale-[0.97] transition-all duration-150 ${
+                sidebarOpen
+                  ? 'justify-start gap-2.5 px-3.5 py-2'
+                  : 'md:justify-center md:px-0 md:w-12 md:h-10 md:mx-auto justify-start gap-2.5 px-3.5 py-2'
+              }`}
             >
-              <LogOut className="w-4 h-4" />
-              Keluar
+              <LogOut className="w-[18px] h-[18px] shrink-0" />
+              <span className={sidebarOpen ? 'inline' : 'md:hidden inline'}>
+                Keluar
+              </span>
             </button>
           </div>
-        </aside>
-      )}
+        </div>
+      </aside>
 
-      {/* Main Content */}
-      <main
-        className={`flex-1 min-w-0 p-4 md:p-5 w-full mx-auto ${
-          activeTab === 'pos' ? 'max-w-none' : 'max-w-6xl'
-        }`}
-      >
+      {/* Main Content — Full fluid width with clean padding */}
+      <main className="flex-1 min-w-0 p-4 md:p-5 lg:p-6 w-full transition-all duration-200">
         {!sidebarOpen && (
-          <div className="mb-3 flex items-center gap-2 anim-fade-in">
+          <div className="mb-3 flex items-center gap-2 md:hidden animate-fade-in">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               title="Buka Menu Sidebar"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 active:scale-[0.98] transition-all duration-150"
             >
               <PanelLeftOpen className="w-4 h-4" />
               Menu
@@ -372,7 +453,7 @@ export default function App() {
               onClick={toggleTheme}
               title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
               aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className={`p-2 rounded-2xl liquid-pill hover:bg-white transition ${
+              className={`p-2 rounded-2xl liquid-pill hover:bg-white active:scale-[0.98] transition-all duration-150 ${
                 isDark ? 'text-zinc-100' : 'text-zinc-950'
               }`}
             >
@@ -410,11 +491,19 @@ export default function App() {
           {activeTab === 'menus' && <MenusView role={user.role} />}
           {activeTab === 'tables' && <TablesQrView role={user.role} />}
           {activeTab === 'stock' && <StockRecipesView role={user.role} />}
-          {activeTab === 'shifts' && <ShiftsAttendanceView role={user.role} />}
+          {activeTab === 'shifts' && (
+            <ShiftsAttendanceView role={user.role} currentUserId={user.id} />
+          )}
           {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
           {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
           {activeTab === 'users' && isManagerOrOwner && (
             <UsersView currentUser={user} />
+          )}
+          {activeTab === 'settings' && (
+            <SettingsView
+              uiSettings={uiSettings}
+              onUpdateUiSettings={updateUiSettings}
+            />
           )}
         </div>
       </main>
@@ -428,7 +517,7 @@ export default function App() {
           {paymentPopups.map((popup) => (
             <div
               key={popup.id}
-              className="anim-slide-in-right pointer-events-auto liquid-glass-dark text-white rounded-2xl p-4 shadow-2xl border border-white/15 flex items-start gap-3"
+              className="animate-toast-in pointer-events-auto liquid-glass-dark text-white rounded-2xl p-4 shadow-2xl border border-white/15 flex items-start gap-3"
             >
               <div className="w-9 h-9 rounded-xl bg-white text-zinc-950 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-5 h-5" />

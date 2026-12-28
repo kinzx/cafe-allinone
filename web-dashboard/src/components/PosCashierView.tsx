@@ -16,6 +16,7 @@ import {
 import { api } from '../lib/api';
 import { getCategoryIcon } from '../lib/categoryIcon';
 import { formatRupiah, shortOrderCode } from '../lib/format';
+import { getPrinterSettings } from '../lib/settings';
 import {
   CafeTable,
   MenuCategory,
@@ -246,6 +247,7 @@ export function PosCashierView({
       });
 
       const tableObj = tables.find((t) => t.id === selectedTableId);
+      const printerPrefs = getPrinterSettings();
       setReceiptOrder({
         order,
         method: paymentMethod,
@@ -254,6 +256,9 @@ export function PosCashierView({
           ? { cashPaid: cashTenderedNum, change: cashTenderedNum - total }
           : {}),
       });
+      if (printerPrefs.autoPrint) {
+        window.setTimeout(() => window.print(), 250);
+      }
       onPaymentSuccess?.({
         ...order,
         tableNumber: tableObj?.number ?? order.tableNumber,
@@ -919,7 +924,14 @@ export function PosCashierView({
                 className="bg-white rounded-2xl border border-black/10 p-4 font-mono text-xs text-black space-y-2"
               >
                 <div className="text-center border-b border-dashed border-black/30 pb-2">
-                  <p className="font-bold text-sm">CAFE ALL-IN-ONE</p>
+                  <p className="font-bold text-sm">
+                    {getPrinterSettings().storeName || 'CAFE ALL-IN-ONE'}
+                  </p>
+                  {getPrinterSettings().storeAddress && (
+                    <p className="text-[10px]">
+                      {getPrinterSettings().storeAddress}
+                    </p>
+                  )}
                   <p className="text-[10px]">
                     {new Date(receiptOrder.order.createdAt).toLocaleString(
                       'id-ID',
@@ -975,7 +987,8 @@ export function PosCashierView({
                 </div>
 
                 <p className="text-center text-[10px] pt-2 border-t border-dashed border-black/30">
-                  Terima kasih atas kunjungan Anda
+                  {getPrinterSettings().receiptFooter ||
+                    'Terima kasih atas kunjungan Anda'}
                 </p>
               </div>
 
@@ -986,7 +999,7 @@ export function PosCashierView({
                   className="flex-1 py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
                 >
                   <Printer className="w-4 h-4" />
-                  Cetak Struk 58mm
+                  Cetak Struk {getPrinterSettings().paperSize}
                 </button>
                 <button
                   type="button"
