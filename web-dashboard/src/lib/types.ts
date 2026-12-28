@@ -168,6 +168,9 @@ export interface ShiftWindow {
   openAt: string | null;
   closeAt: string | null;
   isOpen: boolean;
+  isPastMonth?: boolean;
+  recommendedMonth?: string;
+  openMonths?: string[];
   reason: string;
 }
 
@@ -227,4 +230,22 @@ export interface AuditLogEntry {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   createdAt: string;
+}
+
+export interface FeedbackItem {
+  id: string;
+  orderId: string;
+  tableId: string | null;
+  tableNumber: number | null;
+  customerName: string | null;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface FeedbackSummary {
+  total: number;
+  averageRating: number;
+  breakdown: Record<number, number>;
+  items: FeedbackItem[];
 }

@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Loader2,
   LogOut,
+  MessageSquareText,
   Moon,
   Package,
   PanelLeftClose,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AuditLogsView } from './components/AuditLogsView';
 import { CashSessionView } from './components/CashSessionView';
+import { FeedbackView } from './components/FeedbackView';
 import { LiveOrdersView } from './components/LiveOrdersView';
 import { LoginView } from './components/LoginView';
 import { MenusView } from './components/MenusView';
@@ -56,6 +58,7 @@ type TabKey =
   | 'stock'
   | 'shifts'
   | 'reports'
+  | 'feedback'
   | 'audit'
   | 'users'
   | 'settings';
@@ -245,6 +248,12 @@ export default function App() {
       key: 'reports',
       label: 'Laporan',
       icon: BarChart3,
+      show: isManagerOrOwner,
+    },
+    {
+      key: 'feedback',
+      label: 'Kritik & Saran',
+      icon: MessageSquareText,
       show: isManagerOrOwner,
     },
     {
@@ -495,6 +504,7 @@ export default function App() {
             <ShiftsAttendanceView role={user.role} currentUserId={user.id} />
           )}
           {activeTab === 'reports' && isManagerOrOwner && <ReportsView />}
+          {activeTab === 'feedback' && isManagerOrOwner && <FeedbackView />}
           {activeTab === 'audit' && isManagerOrOwner && <AuditLogsView />}
           {activeTab === 'users' && isManagerOrOwner && (
             <UsersView currentUser={user} />

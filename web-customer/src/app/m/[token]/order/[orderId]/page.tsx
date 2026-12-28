@@ -12,21 +12,34 @@ import {
   Coffee,
   CreditCard,
   Loader2,
+  MessageSquareText,
   RefreshCw,
+  Star,
   Store,
   XCircle,
 } from 'lucide-react';
 import {
   cancelQrOrder,
+  fetchOrderFeedback,
   fetchOrderStatus,
   initiateQrisPayment,
+  submitOrderFeedback,
 } from '@/lib/api';
 import { formatRupiah, shortOrderCode } from '@/lib/format';
 import {
+  OrderFeedback,
   OrderResponse,
   OrderStatus,
   QrisPaymentResponse,
 } from '@/lib/types';
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Sangat Kurang',
+  2: 'Kurang',
+  3: 'Cukup',
+  4: 'Puas',
+  5: 'Sangat Puas',
+};
 
 const PROGRESS_STEPS: { key: OrderStatus; label: string; desc: string }[] = [
   {
@@ -89,6 +102,14 @@ export default function OrderStatusPage({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Feedback (Kritik & Saran) state — shown when order.status === 'selesai'
+  const [feedback, setFeedback] = useState<OrderFeedback | null>(null);
+  const [feedbackChecked, setFeedbackChecked] = useState(false);
+  const [rating, setRating] = useState<number>(5);
+  const [comment, setComment] = useState('');
+  const [sendingFeedback, setSendingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
   const loadOrder = useCallback(
     async (silent = false) => {
       if (!silent) setRefreshing(true);
@@ -145,6 +166,45 @@ export default function OrderStatusPage({
     return () => clearInterval(timer);
   }, [order, loadOrder]);
 
+  useEffect(() => {
+    if (!order || order.status !== 'selesai' || feedbackChecked) return;
+    let active = true;
+    fetchOrderFeedback(token, orderId)
+      .then((res) => {
+        if (active) setFeedback(res);
+      })
+      .catch(() => {
+        // ignore fetch errors for optional feedback check
+      })
+      .finally(() => {
+        if (active) setFeedbackChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [order, token, orderId, feedbackChecked]);
+
+  const handleSubmitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSendingFeedback(true);
+    setFeedbackError(null);
+    try {
+      const saved = await submitOrderFeedback(token, orderId, {
+        rating,
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
+      });
+      setFeedback(saved);
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mengirim kritik & saran. Coba lagi.',
+      );
+    } finally {
+      setSendingFeedback(false);
+    }
+  };
+
   const handleGenerateQris = async () => {
     setActionLoading(true);
     setError(null);
@@ -182,7 +242,7 @@ export default function OrderStatusPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-zinc-700">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-zinc-700 anim-fade-in">
         <Loader2 className="w-7 h-7 animate-spin text-zinc-950" />
         <p className="text-sm font-medium">Memuat status pesanan...</p>
       </div>
@@ -191,8 +251,8 @@ export default function OrderStatusPage({
 
   if (!order) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-7 text-center">
+      <div className="min-h-screen flex items-center justify-center p-6 anim-fade-in">
+        <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-7 text-center anim-modal-in">
           <AlertCircle className="w-10 h-10 text-zinc-900 mx-auto mb-3" />
           <h1 className="font-bold text-base text-zinc-950">
             Pesanan Tidak Ditemukan
@@ -202,7 +262,7 @@ export default function OrderStatusPage({
           </p>
           <Link
             href={`/m/${encodeURIComponent(token)}`}
-            className="inline-block mt-5 px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold"
+            className="inline-block mt-5 px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold active:scale-[0.98] transition-all duration-150"
           >
             Kembali ke Menu
           </Link>
@@ -251,14 +311,14 @@ export default function OrderStatusPage({
 
       <main className="px-4 pt-5 space-y-4">
         {error && (
-          <div className="p-3 rounded-2xl bg-zinc-950 text-white text-xs">
+          <div className="p-3 rounded-2xl bg-zinc-950 text-white text-xs anim-expand">
             {error}
           </div>
         )}
 
         {/* Payment Instruction Card when Unpaid */}
         {isUnpaid && (
-          <section className="liquid-glass rounded-3xl p-5 space-y-4">
+          <section className="liquid-glass rounded-3xl p-5 space-y-4 anim-fade-up">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl liquid-glass-dark text-white flex items-center justify-center">
                 {qris || initialMode === 'qris' ? (
@@ -278,7 +338,7 @@ export default function OrderStatusPage({
             </div>
 
             {qris && qrDataUrl ? (
-              <div className="p-4 rounded-2xl bg-white/80 border border-black/[0.08] text-center space-y-3">
+              <div className="p-4 rounded-2xl bg-white/80 border border-black/[0.08] text-center space-y-3 anim-modal-in">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={qrDataUrl}
@@ -370,7 +430,7 @@ export default function OrderStatusPage({
 
         {/* Cancelled / Expired / Refunded State */}
         {isCancelledOrRefunded && (
-          <section className="liquid-glass rounded-3xl p-5 flex items-center gap-3">
+          <section className="liquid-glass rounded-3xl p-5 flex items-center gap-3 anim-fade-up">
             <XCircle className="w-8 h-8 text-zinc-900 shrink-0" />
             <div>
               <h2 className="font-bold text-sm text-zinc-950 capitalize">
@@ -385,7 +445,7 @@ export default function OrderStatusPage({
 
         {/* Progress Stepper */}
         {!isCancelledOrRefunded && (
-          <section className="liquid-glass rounded-3xl p-5">
+          <section className="liquid-glass rounded-3xl p-5 anim-fade-up">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-sm text-zinc-950">
                 Status Pesanan
@@ -434,7 +494,7 @@ export default function OrderStatusPage({
         )}
 
         {/* Order Items Summary */}
-        <section className="liquid-glass rounded-3xl p-5 space-y-3">
+        <section className="liquid-glass rounded-3xl p-5 space-y-3 anim-fade-up">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-sm text-zinc-950">
               Rincian Pesanan
@@ -475,9 +535,108 @@ export default function OrderStatusPage({
           </div>
         </section>
 
+        {/* Feedback Card (Kritik & Saran) — Appears once order is Selesai */}
+        {order.status === 'selesai' && (
+          <section className="liquid-glass rounded-3xl p-5 space-y-4 anim-fade-up">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl liquid-glass-dark text-white flex items-center justify-center shrink-0">
+                <MessageSquareText className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-bold text-sm text-zinc-950">
+                  Kritik &amp; Saran
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  Pesanan Anda sudah selesai. Bagaimana pengalaman Anda?
+                </p>
+              </div>
+            </div>
+
+            {feedback ? (
+              <div className="p-4 rounded-2xl bg-black/[0.04] border border-black/10 space-y-2 anim-fade-in">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-4 h-4 ${
+                          star <= feedback.rating
+                            ? 'fill-zinc-950 text-zinc-950'
+                            : 'text-zinc-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-bold text-zinc-700">
+                    {RATING_LABELS[feedback.rating] ?? `${feedback.rating}/5`}
+                  </span>
+                </div>
+                {feedback.comment && (
+                  <p className="text-xs text-zinc-800 leading-relaxed">
+                    &ldquo;{feedback.comment}&rdquo;
+                  </p>
+                )}
+                <p className="text-[11px] text-zinc-500 pt-1">
+                  Terima kasih atas masukan Anda!
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitFeedback} className="space-y-3">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-center gap-2 py-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        aria-label={`Beri rating ${star} dari 5`}
+                        className="p-1.5 rounded-xl hover:bg-black/[0.06] transition active:scale-90"
+                      >
+                        <Star
+                          className={`w-7 h-7 transition ${
+                            star <= rating
+                              ? 'fill-zinc-950 text-zinc-950'
+                              : 'text-zinc-300'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-center text-xs font-semibold text-zinc-700">
+                    {RATING_LABELS[rating]}
+                  </p>
+                </div>
+
+                <textarea
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  maxLength={1000}
+                  rows={3}
+                  placeholder="Tulis kritik atau saran Anda (rasa, pelayanan, kecepatan)..."
+                  className="w-full rounded-2xl bg-white/80 border border-black/10 px-3.5 py-2.5 text-xs text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 resize-none"
+                />
+
+                {feedbackError && (
+                  <div className="p-2.5 rounded-xl bg-zinc-950 text-white text-[11px]">
+                    {feedbackError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={sendingFeedback}
+                  className="w-full py-2.5 rounded-2xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-60 transition"
+                >
+                  {sendingFeedback ? 'Mengirim...' : 'Kirim Kritik & Saran'}
+                </button>
+              </form>
+            )}
+          </section>
+        )}
+
         <Link
           href={`/m/${encodeURIComponent(token)}`}
-          className="block w-full text-center py-3 rounded-2xl liquid-pill text-zinc-950 text-sm font-semibold hover:bg-white transition"
+          className="block w-full text-center py-3 rounded-2xl liquid-pill text-zinc-950 text-sm font-semibold hover:bg-white active:scale-[0.98] transition-all duration-150"
         >
           Pesan Menu Lagi
         </Link>

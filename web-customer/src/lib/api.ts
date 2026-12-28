@@ -1,4 +1,5 @@
 import {
+  OrderFeedback,
   OrderResponse,
   QrisPaymentResponse,
   TableMenuResponse,
@@ -90,5 +91,28 @@ export function cancelQrOrder(
   return request<OrderResponse>(
     `/m/${encodeURIComponent(token)}/orders/${encodeURIComponent(orderId)}/cancel`,
     { method: 'DELETE' },
+  );
+}
+
+export function fetchOrderFeedback(
+  token: string,
+  orderId: string,
+): Promise<OrderFeedback | null> {
+  return request<OrderFeedback | null>(
+    `/m/${encodeURIComponent(token)}/orders/${encodeURIComponent(orderId)}/feedback`,
+  );
+}
+
+export function submitOrderFeedback(
+  token: string,
+  orderId: string,
+  payload: { rating: number; comment?: string },
+): Promise<OrderFeedback> {
+  return request<OrderFeedback>(
+    `/m/${encodeURIComponent(token)}/orders/${encodeURIComponent(orderId)}/feedback`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
   );
 }

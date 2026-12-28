@@ -126,19 +126,57 @@
   }
 
   .anim-fade-up {
-    animation: cafe-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cafe-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .anim-fade-in {
-    animation: cafe-fade-in 220ms ease both;
+    animation: cafe-fade-in 220ms ease backwards;
   }
 
   .anim-slide-up {
-    animation: cafe-slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: cafe-slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .anim-pop {
-    animation: cafe-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: cafe-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  }
+
+  .anim-backdrop-in {
+    animation: cafe-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .anim-backdrop-out {
+    animation: cafe-fade-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .anim-modal-in {
+    animation: cafe-modal-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .anim-modal-out {
+    animation: cafe-modal-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .anim-sheet-in {
+    animation: cafe-sheet-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .anim-sheet-out {
+    animation: cafe-sheet-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  @media (min-width: 640px) {
+    .anim-sheet-in {
+      animation: cafe-modal-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .anim-sheet-out {
+      animation: cafe-modal-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+    }
+  }
+
+  .anim-expand {
+    animation: cafe-expand 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .anim-press {
@@ -146,7 +184,7 @@
   }
 
   .anim-press:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
 }
 
@@ -170,10 +208,74 @@
   }
 }
 
+@keyframes cafe-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes cafe-slide-up {
   from {
     opacity: 0;
     transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cafe-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cafe-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes cafe-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes cafe-modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+
+@keyframes cafe-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
   to {
     opacity: 1;
@@ -256,6 +358,11 @@ html.dark .text-zinc-950,
 html.dark .text-zinc-900,
 html.dark .text-zinc-800 {
   color: #f4f4f5;
+}
+
+html.dark .fill-zinc-950,
+html.dark .fill-zinc-900 {
+  fill: #f4f4f5;
 }
 
 html.dark .text-zinc-700,

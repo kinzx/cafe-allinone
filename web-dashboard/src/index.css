@@ -297,6 +297,11 @@ html.dark .text-zinc-800 {
   color: #f4f4f5;
 }
 
+html.dark .fill-zinc-950,
+html.dark .fill-zinc-900 {
+  fill: #f4f4f5;
+}
+
 html.dark .text-zinc-700,
 html.dark .text-zinc-600 {
   color: #d4d4d8;

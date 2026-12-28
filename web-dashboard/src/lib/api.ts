@@ -5,6 +5,7 @@ import {
   CashSession,
   DailyReport,
   Expense,
+  FeedbackSummary,
   Ingredient,
   LoginResponse,
   MenuCategory,
@@ -335,6 +336,10 @@ export const api = {
   // Audit Logs
   getAuditLogs: (limit = 100) =>
     apiRequest<AuditLogEntry[]>(`/audit-logs?limit=${limit}`),
+
+  // Customer Feedback (Kritik & Saran)
+  getFeedback: (limit = 100) =>
+    apiRequest<FeedbackSummary>(`/feedback?limit=${limit}`),
 
   // Users
   getUsers: () => apiRequest<User[]>('/users'),

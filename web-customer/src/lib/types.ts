@@ -89,3 +89,14 @@ export interface CartItem {
   qty: number;
   note: string;
 }
+
+export interface OrderFeedback {
+  id: string;
+  orderId: string;
+  tableId: string | null;
+  tableNumber: number | null;
+  customerName: string | null;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
