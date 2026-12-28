@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api, getCustomerWebUrl } from '../lib/api';
 import { CafeTable, TableStatus, UserRole } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface TablesQrViewProps {
   role: UserRole;
@@ -28,7 +29,10 @@ const TABLE_STATUS_STYLE: Record<TableStatus, string> = {
 
 export function TablesQrView({ role }: TablesQrViewProps) {
   const canManageStatus =
-    role === 'owner' || role === 'manager' || role === 'kasir';
+    role === 'owner' ||
+    role === 'manager' ||
+    role === 'kasir' ||
+    role === 'barista';
   const canManageTables = role === 'owner' || role === 'manager';
 
   const [tables, setTables] = useState<CafeTable[]>([]);
@@ -282,7 +286,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
         {filteredTables.map((table) => (
           <div
             key={table.id}
-            className="min-w-0 liquid-glass rounded-3xl p-4 space-y-3"
+            className="min-w-0 liquid-glass rounded-3xl p-4 space-y-3 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -310,18 +314,20 @@ export function TablesQrView({ role }: TablesQrViewProps) {
 
             <div className="flex items-center gap-2 pt-1 min-w-0">
               {canManageStatus && (
-                <select
+                <LiquidSelect
                   value={table.status}
-                  onChange={(e) =>
-                    handleStatusChange(table.id, e.target.value as TableStatus)
+                  onChange={(val) =>
+                    handleStatusChange(table.id, val as TableStatus)
                   }
-                  className="flex-1 min-w-0 w-full rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
-                >
-                  <option value="kosong">Kosong</option>
-                  <option value="terisi">Terisi</option>
-                  <option value="menunggu_bayar">Menunggu Bayar</option>
-                  <option value="selesai">Selesai</option>
-                </select>
+                  className="flex-1 min-w-0"
+                  options={[
+                    { value: 'kosong', label: 'Kosong' },
+                    { value: 'terisi', label: 'Terisi' },
+                    { value: 'menunggu_bayar', label: 'Menunggu Bayar' },
+                    { value: 'selesai', label: 'Selesai' },
+                  ]}
+                  ariaLabel="Status meja"
+                />
               )}
 
               <button
@@ -365,8 +371,13 @@ export function TablesQrView({ role }: TablesQrViewProps) {
 
       {/* QR Modal */}
       {activeQrTable && (
-        <div className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 text-center relative">
+        <div
+          className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveQrTable(null);
+          }}
+        >
+          <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 text-center relative animate-modal-in">
             <button
               type="button"
               onClick={() => setActiveQrTable(null)}

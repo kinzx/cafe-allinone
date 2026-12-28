@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { User, UserRole } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface UsersViewProps {
   currentUser: User;
@@ -101,7 +102,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
           Manajemen Karyawan
         </h2>
         <p className="text-xs text-zinc-500 mt-0.5">
-          {users.length} karyawan terdaftar (Owner, Manager, Kasir, Barista)
+          {users.length} karyawan terdaftar (Owner, Manager, Barista)
         </p>
       </div>
 
@@ -127,16 +128,17 @@ export function UsersView({ currentUser }: UsersViewProps) {
             placeholder="Nama lengkap"
             className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
           />
-          <select
+          <LiquidSelect
             value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
-          >
-            <option value="barista">Barista</option>
-            <option value="kasir">Kasir</option>
-            <option value="manager">Manager</option>
-            <option value="owner">Owner</option>
-          </select>
+            onChange={(val) => setRole(val as UserRole)}
+            size="sm"
+            options={[
+              { value: 'barista', label: 'Barista' },
+              { value: 'manager', label: 'Manager' },
+              { value: 'owner', label: 'Owner' },
+            ]}
+            ariaLabel="Role karyawan"
+          />
           <input
             type="text"
             required

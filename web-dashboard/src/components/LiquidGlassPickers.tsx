@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 
 const MONTHS_FULL = [
   'Januari',
@@ -51,6 +51,7 @@ function getCurrentMonthIso(): string {
 interface PopoverStyle {
   top: number;
   left: number;
+  width?: number;
 }
 
 function usePortalPopover(
@@ -61,6 +62,7 @@ function usePortalPopover(
   width: number,
   estimatedHeight: number,
   align: 'left' | 'right',
+  matchTriggerWidth = false,
 ): PopoverStyle {
   const [pos, setPos] = useState<PopoverStyle>({ top: 0, left: 0 });
 
@@ -70,10 +72,13 @@ function usePortalPopover(
     const rect = el.getBoundingClientRect();
     const gap = 8;
     const margin = 12;
+    const effectiveWidth = matchTriggerWidth
+      ? Math.max(rect.width, width)
+      : width;
 
-    let left = align === 'right' ? rect.right - width : rect.left;
-    if (left + width > window.innerWidth - margin) {
-      left = Math.max(margin, window.innerWidth - width - margin);
+    let left = align === 'right' ? rect.right - effectiveWidth : rect.left;
+    if (left + effectiveWidth > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - effectiveWidth - margin);
     }
     if (left < margin) left = margin;
 
@@ -87,8 +92,12 @@ function usePortalPopover(
       }
     }
 
-    setPos({ top, left });
-  }, [triggerRef, width, estimatedHeight, align]);
+    setPos({
+      top,
+      left,
+      ...(matchTriggerWidth ? { width: Math.min(effectiveWidth, window.innerWidth - margin * 2) } : {}),
+    });
+  }, [triggerRef, width, estimatedHeight, align, matchTriggerWidth]);
 
   useEffect(() => {
     if (!open) return;
@@ -564,6 +573,138 @@ export function LiquidTimePicker({
                 </div>
               </div>
             </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+export interface LiquidSelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface LiquidSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: LiquidSelectOption[];
+  placeholder?: string;
+  disabled?: boolean;
+  align?: 'left' | 'right';
+  variant?: 'default' | 'dark' | 'glass';
+  size?: 'xs' | 'sm';
+  className?: string;
+  ariaLabel?: string;
+}
+
+export function LiquidSelect({
+  value,
+  onChange,
+  options,
+  placeholder = 'Pilih...',
+  disabled = false,
+  align = 'left',
+  variant = 'default',
+  size = 'xs',
+  className = '',
+  ariaLabel,
+}: LiquidSelectProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const estimatedHeight = Math.min(options.length * 36 + 20, 260);
+  const pos = usePortalPopover(
+    triggerRef,
+    popoverRef,
+    open,
+    close,
+    180,
+    estimatedHeight,
+    align,
+    true,
+  );
+
+  const selected = options.find((opt) => opt.value === value);
+
+  const triggerVariantClass =
+    variant === 'dark'
+      ? 'bg-white/10 border border-white/15 text-white hover:bg-white/15 focus:ring-1 focus:ring-white/60'
+      : variant === 'glass'
+        ? 'liquid-glass text-zinc-950 font-semibold hover:bg-white/85 focus:ring-2 focus:ring-zinc-900'
+        : 'bg-white/80 border border-black/10 text-zinc-950 hover:bg-white focus:ring-2 focus:ring-zinc-900';
+
+  const sizeClass =
+    size === 'sm' ? 'px-3.5 py-2.5 text-sm' : 'px-3 py-2 text-xs';
+
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={ariaLabel}
+        className={`w-full inline-flex items-center justify-between gap-2 rounded-xl focus:outline-none disabled:opacity-50 transition ${triggerVariantClass} ${sizeClass}`}
+      >
+        <span className="truncate text-left">
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open &&
+        !disabled &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="listbox"
+            style={{
+              top: pos.top,
+              left: pos.left,
+              width: pos.width,
+            }}
+            className="anim-pop fixed z-[9999] rounded-2xl liquid-popover p-1.5 max-h-60 overflow-y-auto space-y-0.5"
+          >
+            {options.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-zinc-500 text-center">
+                Tidak ada pilihan
+              </div>
+            ) : (
+              options.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    disabled={opt.disabled}
+                    onClick={() => {
+                      if (opt.disabled) return;
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-medium transition disabled:opacity-45 disabled:cursor-not-allowed ${
+                      isSelected
+                        ? 'bg-zinc-950 text-white font-semibold'
+                        : 'text-zinc-800 hover:bg-black/[0.06]'
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })
+            )}
           </div>,
           document.body,
         )}

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bookmark,
   CheckCircle2,
-  ChevronDown,
   Loader2,
   Minus,
   Plus,
@@ -23,6 +23,7 @@ import {
   Order,
   PaymentMethod,
 } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface PosCashierViewProps {
   cashierName: string;
@@ -304,20 +305,19 @@ export function PosCashierView({
 
       {/* Table & Customer */}
       <div className="grid grid-cols-2 gap-2">
-        <select
+        <LiquidSelect
           value={selectedTableId}
-          onChange={(e) => setSelectedTableId(e.target.value)}
-          className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white"
-        >
-          <option value="" className="text-zinc-950">
-            Takeaway
-          </option>
-          {tables.map((t) => (
-            <option key={t.id} value={t.id} className="text-zinc-950">
-              Meja {t.number} ({t.status})
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedTableId}
+          variant="dark"
+          options={[
+            { value: '', label: 'Takeaway' },
+            ...tables.map((t) => ({
+              value: t.id,
+              label: `Meja ${t.number} (${t.status})`,
+            })),
+          ]}
+          ariaLabel="Pilih meja"
+        />
         <input
           type="text"
           value={customerName}
@@ -574,21 +574,21 @@ export function PosCashierView({
 
         {/* Category Dropdown + Search Icon Button */}
         <div className="flex items-stretch gap-1.5">
-          <div className="relative flex-1 min-w-0">
-            <select
-              value={selectedCategoryId}
-              onChange={(e) => setSelectedCategoryId(e.target.value)}
-              className="w-full appearance-none rounded-xl liquid-glass px-3.5 py-2.5 pr-9 text-sm font-semibold text-zinc-950 focus:outline-none focus:ring-2 focus:ring-zinc-900"
-            >
-              <option value="all">Semua Item</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-zinc-600 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-          </div>
+          <LiquidSelect
+            value={selectedCategoryId}
+            onChange={setSelectedCategoryId}
+            variant="glass"
+            size="sm"
+            className="flex-1 min-w-0"
+            options={[
+              { value: 'all', label: 'Semua Item' },
+              ...categories.map((cat) => ({
+                value: cat.id,
+                label: cat.name,
+              })),
+            ]}
+            ariaLabel="Filter kategori"
+          />
           <button
             type="button"
             onClick={() => setShowMobileSearch((v) => !v)}
@@ -603,29 +603,37 @@ export function PosCashierView({
           </button>
         </div>
 
-        {showMobileSearch && (
-          <div className="relative">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              autoFocus
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari menu cepat..."
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-zinc-950 focus:outline-none focus:ring-2 focus:ring-zinc-900"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
-                aria-label="Hapus pencarian"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showMobileSearch
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="relative pt-0.5">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari menu cepat..."
+                tabIndex={showMobileSearch ? 0 : -1}
+                className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-zinc-950 focus:outline-none focus:ring-2 focus:ring-zinc-900"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 active:scale-[0.98] transition-all duration-150"
+                  aria-label="Hapus pencarian"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
-        )}
+        </div>
 
         {/* Loyverse-style Single-Column Menu List */}
         <div className="liquid-glass rounded-2xl overflow-hidden divide-y divide-black/[0.08]">
@@ -745,7 +753,7 @@ export function PosCashierView({
                   key={menu.id}
                   type="button"
                   onClick={() => addItem(menu)}
-                  className="text-left liquid-glass rounded-3xl p-4 hover:bg-white/85 transition flex flex-col justify-between gap-3 relative"
+                  className="text-left liquid-glass rounded-3xl p-4 hover:bg-white/85 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all duration-150 flex flex-col justify-between gap-3 relative"
                 >
                   {inCart && (
                     <span className="absolute top-3 right-3 min-w-[24px] h-6 px-1.5 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center">
@@ -797,180 +805,201 @@ export function PosCashierView({
       </div>
 
       {/* Mobile Ticket Bottom Sheet */}
-      {showTicketSheet && (
-        <div className="fixed inset-0 !m-0 z-50 md:hidden bg-black/60 backdrop-blur-sm flex items-end">
-          <div className="w-full max-h-[90vh] overflow-y-auto liquid-glass-dark text-white rounded-t-3xl p-4 space-y-3.5">
-            {renderCartPanelContent(true)}
-          </div>
-        </div>
-      )}
+      {showTicketSheet &&
+        createPortal(
+          <div
+            className="fixed inset-0 !m-0 z-50 md:hidden bg-black/60 backdrop-blur-sm flex items-end animate-fade-in"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowTicketSheet(false);
+            }}
+          >
+            <div className="w-full max-h-[90vh] overflow-y-auto liquid-glass-dark text-white rounded-t-3xl p-4 space-y-3.5 animate-sheet-up">
+              {renderCartPanelContent(true)}
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Saved Tickets Modal */}
-      {showSavedModal && (
-        <div className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md liquid-glass rounded-3xl p-5 space-y-3 bg-white/95">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-zinc-950 flex items-center gap-2">
-                <Bookmark className="w-4 h-4" /> Tiket Tersimpan
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowSavedModal(false)}
-                className="p-1.5 rounded-xl hover:bg-black/5 text-zinc-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {savedTickets.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-4 text-center">
-                Belum ada tiket tersimpan.
-              </p>
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {savedTickets.map((ticket) => {
-                  const entries = Object.values(ticket.cart);
-                  const qty = entries.reduce((s, e) => s + e.qty, 0);
-                  const sum = entries.reduce(
-                    (s, e) => s + e.menu.price * e.qty,
-                    0,
-                  );
-                  return (
-                    <div
-                      key={ticket.id}
-                      className="p-3 rounded-2xl bg-black/[0.04] border border-black/10 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-bold text-sm text-zinc-950 truncate">
-                          {ticket.label}
-                        </p>
-                        <p className="text-[11px] text-zinc-500">
-                          {qty} item · {formatRupiah(sum)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleRestoreTicket(ticket)}
-                          className="px-3 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold"
-                        >
-                          Muat
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSavedTicket(ticket.id)}
-                          className="p-1.5 rounded-xl liquid-pill text-zinc-600 hover:text-zinc-950"
-                          aria-label="Hapus tiket tersimpan"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+      {showSavedModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowSavedModal(false);
+            }}
+          >
+            <div className="w-full max-w-md liquid-glass rounded-3xl p-5 space-y-3 bg-white/95 animate-modal-in">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-base text-zinc-950 flex items-center gap-2">
+                  <Bookmark className="w-4 h-4" /> Tiket Tersimpan
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowSavedModal(false)}
+                  className="p-1.5 rounded-xl hover:bg-black/5 text-zinc-600"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
-        </div>
-      )}
+              {savedTickets.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-4 text-center">
+                  Belum ada tiket tersimpan.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {savedTickets.map((ticket) => {
+                    const entries = Object.values(ticket.cart);
+                    const qty = entries.reduce((s, e) => s + e.qty, 0);
+                    const sum = entries.reduce(
+                      (s, e) => s + e.menu.price * e.qty,
+                      0,
+                    );
+                    return (
+                      <div
+                        key={ticket.id}
+                        className="p-3 rounded-2xl bg-black/[0.04] border border-black/10 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-zinc-950 truncate">
+                            {ticket.label}
+                          </p>
+                          <p className="text-[11px] text-zinc-500">
+                            {qty} item · {formatRupiah(sum)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreTicket(ticket)}
+                            className="px-3 py-1.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold"
+                          >
+                            Muat
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSavedTicket(ticket.id)}
+                            className="p-1.5 rounded-xl liquid-pill text-zinc-600 hover:text-zinc-950"
+                            aria-label="Hapus tiket tersimpan"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Thermal Receipt Print Modal */}
-      {receiptOrder && (
-        <div className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 relative">
-            <button
-              type="button"
-              onClick={() => setReceiptOrder(null)}
-              className="absolute right-4 top-4 p-1.5 rounded-xl text-zinc-500 hover:bg-black/5"
-              aria-label="Tutup struk"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div
-              id="thermal-receipt"
-              className="bg-white rounded-2xl border border-black/10 p-4 font-mono text-xs text-black space-y-2"
-            >
-              <div className="text-center border-b border-dashed border-black/30 pb-2">
-                <p className="font-bold text-sm">CAFE ALL-IN-ONE</p>
-                <p className="text-[10px]">
-                  {new Date(receiptOrder.order.createdAt).toLocaleString(
-                    'id-ID',
-                  )}
-                </p>
-              </div>
-
-              <div className="text-[11px] space-y-0.5 border-b border-dashed border-black/30 pb-2">
-                <div className="flex justify-between">
-                  <span>Order: {shortOrderCode(receiptOrder.order.id)}</span>
-                  <span>{receiptOrder.tableLabel}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Kasir: {cashierName}</span>
-                  <span>{receiptOrder.method.toUpperCase()}</span>
-                </div>
-                {receiptOrder.order.customerName && (
-                  <div>Cust: {receiptOrder.order.customerName}</div>
-                )}
-              </div>
-
-              <div className="space-y-1 border-b border-dashed border-black/30 pb-2">
-                {(receiptOrder.order.items ?? []).map((item) => (
-                  <div key={item.id}>
-                    <div>{item.menuName || 'Menu'}</div>
-                    <div className="flex justify-between text-[11px]">
-                      <span>
-                        {item.qty} x {formatRupiah(item.price)}
-                      </span>
-                      <span>{formatRupiah(item.price * item.qty)}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-0.5 font-bold">
-                <div className="flex justify-between">
-                  <span>TOTAL</span>
-                  <span>{formatRupiah(receiptOrder.order.total)}</span>
-                </div>
-                {receiptOrder.cashPaid !== undefined && (
-                  <>
-                    <div className="flex justify-between font-normal text-[11px]">
-                      <span>Tunai</span>
-                      <span>{formatRupiah(receiptOrder.cashPaid)}</span>
-                    </div>
-                    <div className="flex justify-between font-normal text-[11px]">
-                      <span>Kembalian</span>
-                      <span>{formatRupiah(receiptOrder.change ?? 0)}</span>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <p className="text-center text-[10px] pt-2 border-t border-dashed border-black/30">
-                Terima kasih atas kunjungan Anda
-              </p>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-4 h-4" />
-                Cetak Struk 58mm
-              </button>
+      {receiptOrder &&
+        createPortal(
+          <div
+            className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setReceiptOrder(null);
+            }}
+          >
+            <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 relative animate-modal-in">
               <button
                 type="button"
                 onClick={() => setReceiptOrder(null)}
-                className="px-4 py-2.5 rounded-xl liquid-pill text-zinc-900 text-xs font-semibold hover:bg-white"
+                className="absolute right-4 top-4 p-1.5 rounded-xl text-zinc-500 hover:bg-black/5"
+                aria-label="Tutup struk"
               >
-                Selesai
+                <X className="w-5 h-5" />
               </button>
+
+              <div
+                id="thermal-receipt"
+                className="bg-white rounded-2xl border border-black/10 p-4 font-mono text-xs text-black space-y-2"
+              >
+                <div className="text-center border-b border-dashed border-black/30 pb-2">
+                  <p className="font-bold text-sm">CAFE ALL-IN-ONE</p>
+                  <p className="text-[10px]">
+                    {new Date(receiptOrder.order.createdAt).toLocaleString(
+                      'id-ID',
+                    )}
+                  </p>
+                </div>
+
+                <div className="text-[11px] space-y-0.5 border-b border-dashed border-black/30 pb-2">
+                  <div className="flex justify-between">
+                    <span>Order: {shortOrderCode(receiptOrder.order.id)}</span>
+                    <span>{receiptOrder.tableLabel}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Kasir: {cashierName}</span>
+                    <span>{receiptOrder.method.toUpperCase()}</span>
+                  </div>
+                  {receiptOrder.order.customerName && (
+                    <div>Cust: {receiptOrder.order.customerName}</div>
+                  )}
+                </div>
+
+                <div className="space-y-1 border-b border-dashed border-black/30 pb-2">
+                  {(receiptOrder.order.items ?? []).map((item) => (
+                    <div key={item.id}>
+                      <div>{item.menuName || 'Menu'}</div>
+                      <div className="flex justify-between text-[11px]">
+                        <span>
+                          {item.qty} x {formatRupiah(item.price)}
+                        </span>
+                        <span>{formatRupiah(item.price * item.qty)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-0.5 font-bold">
+                  <div className="flex justify-between">
+                    <span>TOTAL</span>
+                    <span>{formatRupiah(receiptOrder.order.total)}</span>
+                  </div>
+                  {receiptOrder.cashPaid !== undefined && (
+                    <>
+                      <div className="flex justify-between font-normal text-[11px]">
+                        <span>Tunai</span>
+                        <span>{formatRupiah(receiptOrder.cashPaid)}</span>
+                      </div>
+                      <div className="flex justify-between font-normal text-[11px]">
+                        <span>Kembalian</span>
+                        <span>{formatRupiah(receiptOrder.change ?? 0)}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <p className="text-center text-[10px] pt-2 border-t border-dashed border-black/30">
+                  Terima kasih atas kunjungan Anda
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex-1 py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  Cetak Struk 58mm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReceiptOrder(null)}
+                  className="px-4 py-2.5 rounded-xl liquid-pill text-zinc-900 text-xs font-semibold hover:bg-white"
+                >
+                  Selesai
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -21,11 +21,30 @@ import {
 import {
   LiquidDatePicker,
   LiquidMonthPicker,
+  LiquidSelect,
   LiquidTimePicker,
 } from './LiquidGlassPickers';
 
 interface ShiftsAttendanceViewProps {
   role: UserRole;
+  currentUserId?: string;
+}
+
+function getNextMonthIso(): string {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getDefaultDateForMonth(monthIso: string): string {
+  const today = getTodayIso();
+  if (monthIso === today.slice(0, 7)) return today;
+  return `${monthIso}-01`;
 }
 
 function toDatetimeLocalValue(iso: string | null): string {
@@ -36,12 +55,13 @@ function toDatetimeLocalValue(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
+export function ShiftsAttendanceView({
+  role,
+  currentUserId,
+}: ShiftsAttendanceViewProps) {
   const canManage = role === 'owner' || role === 'manager';
 
-  const [month, setMonth] = useState(() =>
-    new Date().toISOString().slice(0, 7),
-  );
+  const [month, setMonth] = useState(() => getNextMonthIso());
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [summary, setSummary] = useState<MonthlyShiftSummary | null>(null);
@@ -56,15 +76,17 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
 
   // Self-fill shift request state (Barista / Staff)
   const [reqDate, setReqDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    getDefaultDateForMonth(getNextMonthIso()),
   );
   const [reqType, setReqType] = useState<'pagi' | 'malam' | 'libur'>('pagi');
   const [reqNote, setReqNote] = useState('');
 
   // Manual create shift state (Owner/Manager)
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() =>
+    getDefaultDateForMonth(getNextMonthIso()),
+  );
   const [type, setType] = useState<'pagi' | 'malam'>('pagi');
-  const [slotCount, setSlotCount] = useState('2');
+  const [slotCount, setSlotCount] = useState('1');
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('16:00');
   const [assignUserMap, setAssignUserMap] = useState<Record<string, string>>(
@@ -98,6 +120,16 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Keep form dates inside the currently selected month
+  useEffect(() => {
+    if (!reqDate.startsWith(month)) {
+      setReqDate(getDefaultDateForMonth(month));
+    }
+    if (!date.startsWith(month)) {
+      setDate(getDefaultDateForMonth(month));
+    }
+  }, [month, reqDate, date]);
 
   const handleWindowMode = async (mode: 'open' | 'closed' | 'auto') => {
     if (mode === 'auto' && !autoOpenAt) {
@@ -215,7 +247,36 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
 
   const windowInfo = summary?.window;
   const participants = summary?.participants ?? [];
-  const canFillNow = canManage || Boolean(windowInfo?.isOpen);
+  const todayIso = getTodayIso();
+  const currentMonthIso = todayIso.slice(0, 7);
+  const isPastMonth = month < currentMonthIso;
+  const isPastReqDate = reqDate < todayIso;
+  const isReqDateOutsideMonth = !reqDate.startsWith(month);
+  const canFillNow =
+    !isPastMonth && (canManage || Boolean(windowInfo?.isOpen));
+
+  // Slot occupancy for the selected reqDate (pagi = max 1, malam = max 2)
+  const pagiShiftForReq = shifts.find(
+    (s) => s.date === reqDate && s.type === 'pagi',
+  );
+  const malamShiftForReq = shifts.find(
+    (s) => s.date === reqDate && s.type === 'malam',
+  );
+  const pagiOthers = (pagiShiftForReq?.assignments ?? []).filter(
+    (a) => a.userId !== currentUserId,
+  );
+  const malamOthers = (malamShiftForReq?.assignments ?? []).filter(
+    (a) => a.userId !== currentUserId,
+  );
+  const isPagiFull = pagiOthers.length >= 1;
+  const isMalamFull = malamOthers.length >= 2;
+  const isSelectedSlotFull =
+    (reqType === 'pagi' && isPagiFull) || (reqType === 'malam' && isMalamFull);
+  const disableSelfSubmit =
+    !canFillNow ||
+    busy ||
+    isSelectedSlotFull ||
+    (!canManage && (isPastReqDate || isReqDateOutsideMonth));
 
   if (loading) {
     return (
@@ -293,11 +354,11 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || isPastMonth}
                 onClick={() => handleWindowMode('open')}
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-60"
               >
-                Buka Sekarang
+                Buka Bulan {month}
               </button>
               <button
                 type="button"
@@ -353,12 +414,21 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
         className="liquid-glass rounded-3xl p-5 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
-            <CalendarCheck2 className="w-4 h-4" /> Isi Jadwal Saya
-          </h3>
+          <div>
+            <h3 className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
+              <CalendarCheck2 className="w-4 h-4" /> Isi Jadwal Saya ({month})
+            </h3>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              Batas slot: <strong>Pagi maks 1 orang</strong> ·{' '}
+              <strong>Malam maks 2 orang</strong>. Hanya bulan yang dibuka owner
+              yang bisa diisi.
+            </p>
+          </div>
           {!canFillNow && (
             <span className="text-[11px] font-semibold text-zinc-500">
-              Menunggu owner membuka pengisian jadwal
+              {isPastMonth
+                ? 'Bulan sudah lewat'
+                : 'Menunggu owner membuka pengisian jadwal'}
             </span>
           )}
         </div>
@@ -368,18 +438,31 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
             onChange={setReqDate}
             disabled={!canFillNow || busy}
           />
-          <select
+          <LiquidSelect
             disabled={!canFillNow || busy}
             value={reqType}
-            onChange={(e) =>
-              setReqType(e.target.value as 'pagi' | 'malam' | 'libur')
+            onChange={(val) =>
+              setReqType(val as 'pagi' | 'malam' | 'libur')
             }
-            className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950 disabled:opacity-50"
-          >
-            <option value="pagi">Shift Pagi (08:00 - 16:00)</option>
-            <option value="malam">Shift Malam (15:00 - 23:00)</option>
-            <option value="libur">Libur</option>
-          </select>
+            options={[
+              {
+                value: 'pagi',
+                disabled: isPagiFull,
+                label: isPagiFull
+                  ? `Shift Pagi — Penuh (${pagiOthers.map((o) => o.name).join(', ')})`
+                  : 'Shift Pagi (08:00 - 16:00) · Maks 1',
+              },
+              {
+                value: 'malam',
+                disabled: isMalamFull,
+                label: isMalamFull
+                  ? `Shift Malam — Penuh (${malamOthers.map((o) => o.name).join(', ')})`
+                  : `Shift Malam (15:00 - 23:00) · Sisa ${2 - malamOthers.length}/2`,
+              },
+              { value: 'libur', label: 'Libur' },
+            ]}
+            ariaLabel="Pilih shift"
+          />
           <input
             type="text"
             disabled={!canFillNow || busy}
@@ -390,12 +473,23 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
           />
           <button
             type="submit"
-            disabled={!canFillNow || busy}
+            disabled={disableSelfSubmit}
             className="px-4 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 disabled:opacity-50"
           >
-            Simpan Jadwal
+            {isSelectedSlotFull ? 'Slot Penuh' : 'Simpan Jadwal'}
           </button>
         </div>
+        {!canManage && isPastReqDate && (
+          <p className="text-[11px] text-zinc-600 font-medium">
+            Tanggal {reqDate} sudah lewat — pilih tanggal hari ini atau bulan
+            depan yang dibuka owner.
+          </p>
+        )}
+        {!canManage && isReqDateOutsideMonth && (
+          <p className="text-[11px] text-zinc-600 font-medium">
+            Tanggal harus berada di dalam bulan {month}.
+          </p>
+        )}
       </form>
 
       {/* Ringkasan Karyawan yang Sudah Mengisi Bulan Ini */}
@@ -545,24 +639,27 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <LiquidDatePicker value={date} onChange={setDate} />
-            <select
+            <LiquidSelect
               value={type}
-              onChange={(e) => {
-                const nextType = e.target.value as 'pagi' | 'malam';
+              onChange={(val) => {
+                const nextType = val as 'pagi' | 'malam';
                 setType(nextType);
                 if (nextType === 'pagi') {
                   setStartTime('08:00');
                   setEndTime('16:00');
+                  setSlotCount('1');
                 } else {
                   setStartTime('15:00');
                   setEndTime('23:00');
+                  setSlotCount('2');
                 }
               }}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
-            >
-              <option value="pagi">Shift Pagi</option>
-              <option value="malam">Shift Malam</option>
-            </select>
+              options={[
+                { value: 'pagi', label: 'Shift Pagi' },
+                { value: 'malam', label: 'Shift Malam' },
+              ]}
+              ariaLabel="Tipe shift"
+            />
             <LiquidTimePicker value={startTime} onChange={setStartTime} />
             <LiquidTimePicker value={endTime} onChange={setEndTime} />
             <input
@@ -624,22 +721,21 @@ export function ShiftsAttendanceView({ role }: ShiftsAttendanceViewProps) {
                 users.length > 0 &&
                 shift.assignments.length < shift.slotCount && (
                   <div className="flex items-center gap-2">
-                    <select
+                    <LiquidSelect
                       value={assignUserMap[shift.id] || users[0]?.id}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setAssignUserMap((prev) => ({
                           ...prev,
-                          [shift.id]: e.target.value,
+                          [shift.id]: val,
                         }))
                       }
-                      className="rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
-                    >
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.role})
-                        </option>
-                      ))}
-                    </select>
+                      options={users.map((u) => ({
+                        value: u.id,
+                        label: `${u.name} (${u.role})`,
+                      }))}
+                      className="min-w-[160px]"
+                      ariaLabel="Assign karyawan"
+                    />
                     <button
                       type="button"
                       disabled={busy}

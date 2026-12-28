@@ -11,6 +11,7 @@ import {
 import { api } from '../lib/api';
 import { formatRupiah, formatTime, shortOrderCode } from '../lib/format';
 import { Order, PaymentMethod, UserRole } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface LiveOrdersViewProps {
   role: UserRole;
@@ -35,7 +36,10 @@ export function LiveOrdersView({
   onPaymentConfirmed,
 }: LiveOrdersViewProps) {
   const canConfirmPos =
-    role === 'owner' || role === 'manager' || role === 'kasir';
+    role === 'owner' ||
+    role === 'manager' ||
+    role === 'kasir' ||
+    role === 'barista';
 
   const [queue, setQueue] = useState<Order[]>([]);
   const [pendingPayments, setPendingPayments] = useState<Order[]>([]);
@@ -387,22 +391,24 @@ export function LiveOrdersView({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/10">
-                        <select
+                        <LiquidSelect
                           value={selectedMethod}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setPayMethodMap((prev) => ({
                               ...prev,
-                              [order.id]: e.target.value as PaymentMethod,
+                              [order.id]: val as PaymentMethod,
                             }))
                           }
-                          className="rounded-xl bg-white/80 border border-black/10 px-2.5 py-1.5 text-xs text-zinc-950"
-                        >
-                          <option value="cash">Cash (Tunai)</option>
-                          <option value="qris">QRIS</option>
-                          <option value="debit">Kartu Debit</option>
-                          <option value="credit">Kartu Kredit</option>
-                          <option value="ewallet">E-Wallet</option>
-                        </select>
+                          options={[
+                            { value: 'cash', label: 'Cash (Tunai)' },
+                            { value: 'qris', label: 'QRIS' },
+                            { value: 'debit', label: 'Kartu Debit' },
+                            { value: 'credit', label: 'Kartu Kredit' },
+                            { value: 'ewallet', label: 'E-Wallet' },
+                          ]}
+                          className="min-w-[140px]"
+                          ariaLabel="Metode pembayaran"
+                        />
 
                         <div className="flex gap-2">
                           <button

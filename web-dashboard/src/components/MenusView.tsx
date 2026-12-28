@@ -11,6 +11,7 @@ import { api } from '../lib/api';
 import { fileToCompactDataUrl, getCategoryIcon } from '../lib/categoryIcon';
 import { formatRupiah } from '../lib/format';
 import { MenuCategory, MenuItem, UserRole } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface MenusViewProps {
   role: UserRole;
@@ -280,17 +281,16 @@ export function MenusView({ role }: MenusViewProps) {
                 placeholder="Nama menu (mis: Caramel Macchiato)"
                 className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
               />
-              <select
+              <LiquidSelect
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="rounded-xl bg-white/80 border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategoryId}
+                size="sm"
+                options={categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                }))}
+                ariaLabel="Kategori menu"
+              />
               <input
                 type="number"
                 required
@@ -408,7 +408,7 @@ export function MenusView({ role }: MenusViewProps) {
                 : '';
               const CatIcon = getCategoryIcon(catName);
               return (
-                <tr key={menu.id} className="hover:bg-white/50">
+                <tr key={menu.id} className="hover:bg-white/50 transition-colors duration-150">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-xl bg-black/[0.04] border border-black/[0.08] overflow-hidden flex items-center justify-center shrink-0 text-zinc-700">
@@ -484,10 +484,15 @@ export function MenusView({ role }: MenusViewProps) {
 
       {/* Edit Menu Modal */}
       {editing && (
-        <div className="!m-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="!m-0 fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
+        >
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-md liquid-glass rounded-3xl p-6 space-y-4 bg-white/95"
+            className="w-full max-w-md liquid-glass rounded-3xl p-6 space-y-4 bg-white/95 animate-modal-in"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-base text-zinc-950">Edit Menu</h3>
@@ -510,17 +515,16 @@ export function MenusView({ role }: MenusViewProps) {
                 className="w-full rounded-xl bg-white border border-black/10 px-3.5 py-2 text-sm text-zinc-950"
               />
               <div className="grid grid-cols-2 gap-3">
-                <select
+                <LiquidSelect
                   value={editCategoryId}
-                  onChange={(e) => setEditCategoryId(e.target.value)}
-                  className="rounded-xl bg-white border border-black/10 px-3 py-2 text-sm text-zinc-950"
-                >
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setEditCategoryId}
+                  size="sm"
+                  options={categories.map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                  }))}
+                  ariaLabel="Edit kategori menu"
+                />
                 <input
                   type="number"
                   required

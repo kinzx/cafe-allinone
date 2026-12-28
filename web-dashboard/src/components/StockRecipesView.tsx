@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, Package, Plus } from 'lucide-react';
 import { api } from '../lib/api';
 import { Ingredient, MenuItem, RecipeItem, UserRole } from '../lib/types';
+import { LiquidSelect } from './LiquidGlassPickers';
 
 interface StockRecipesViewProps {
   role: UserRole;
@@ -240,28 +241,29 @@ export function StockRecipesView({ role }: StockRecipesViewProps) {
             Opname)
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <select
+            <LiquidSelect
               value={moveIngId}
-              onChange={(e) => setMoveIngId(e.target.value)}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-sm text-zinc-950"
-            >
-              {ingredients.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name} ({i.unit})
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setMoveIngId}
+              size="sm"
+              options={ingredients.map((i) => ({
+                value: i.id,
+                label: `${i.name} (${i.unit})`,
+              }))}
+              ariaLabel="Pilih bahan baku"
+            />
+            <LiquidSelect
               value={moveType}
-              onChange={(e) =>
-                setMoveType(e.target.value as 'in' | 'waste' | 'opname')
+              onChange={(val) =>
+                setMoveType(val as 'in' | 'waste' | 'opname')
               }
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-sm text-zinc-950"
-            >
-              <option value="in">Barang Masuk (+)</option>
-              <option value="waste">Waste / Rusak (-)</option>
-              <option value="opname">Stok Opname (Set)</option>
-            </select>
+              size="sm"
+              options={[
+                { value: 'in', label: 'Barang Masuk (+)' },
+                { value: 'waste', label: 'Waste / Rusak (-)' },
+                { value: 'opname', label: 'Stok Opname (Set)' },
+              ]}
+              ariaLabel="Jenis mutasi stok"
+            />
             <input
               type="number"
               required
@@ -349,32 +351,31 @@ export function StockRecipesView({ role }: StockRecipesViewProps) {
           <h3 className="font-bold text-sm text-zinc-950">
             Resep per Menu (Auto-Deduct)
           </h3>
-          <select
+          <LiquidSelect
             value={selectedMenuId}
-            onChange={(e) => setSelectedMenuId(e.target.value)}
-            className="rounded-xl bg-white/80 border border-black/10 px-3 py-1.5 text-xs text-zinc-950"
-          >
-            {menus.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedMenuId}
+            align="right"
+            className="min-w-[180px]"
+            options={menus.map((m) => ({
+              value: m.id,
+              label: m.name,
+            }))}
+            ariaLabel="Pilih menu resep"
+          />
         </div>
 
         {canEditMaster && ingredients.length > 0 && (
           <form onSubmit={handleUpsertRecipe} className="flex flex-wrap gap-2">
-            <select
+            <LiquidSelect
               value={recipeIngId}
-              onChange={(e) => setRecipeIngId(e.target.value)}
-              className="rounded-xl bg-white/80 border border-black/10 px-3 py-2 text-xs text-zinc-950"
-            >
-              {ingredients.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name} ({i.unit})
-                </option>
-              ))}
-            </select>
+              onChange={setRecipeIngId}
+              className="min-w-[180px]"
+              options={ingredients.map((i) => ({
+                value: i.id,
+                label: `${i.name} (${i.unit})`,
+              }))}
+              ariaLabel="Pilih bahan resep"
+            />
             <input
               type="number"
               required
