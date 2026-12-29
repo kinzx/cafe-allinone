@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CreditCard,
@@ -44,8 +44,26 @@ export function CartSheet({
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (rendered) {
+      setClosing(true);
+      const timer = setTimeout(() => {
+        setRendered(false);
+        setClosing(false);
+      }, 220);
+      return () => clearTimeout(timer);
+    }
+  }, [open, rendered]);
+
+  if (!rendered) return null;
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.menu.price * item.qty,
@@ -76,8 +94,19 @@ export function CartSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center">
-      <div className="w-full max-w-lg max-h-[92vh] liquid-glass rounded-t-[2rem] sm:rounded-[2rem] flex flex-col overflow-hidden">
+    <div
+      className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center ${
+        closing ? 'anim-backdrop-out pointer-events-none' : 'anim-backdrop-in'
+      }`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`w-full max-w-lg max-h-[92vh] liquid-glass rounded-t-[2rem] sm:rounded-[2rem] flex flex-col overflow-hidden will-change-transform ${
+          closing ? 'anim-sheet-out' : 'anim-sheet-in'
+        }`}
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between bg-white/45">
           <button
@@ -214,7 +243,7 @@ export function CartSheet({
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-zinc-950 text-white text-xs">
+                <div className="p-3 rounded-xl bg-zinc-950 text-white text-xs anim-expand">
                   {error}
                 </div>
               )}
@@ -229,7 +258,7 @@ export function CartSheet({
               type="button"
               disabled={submittingMode !== null}
               onClick={() => handleCheckout('qris')}
-              className="w-full py-3.5 rounded-2xl liquid-glass-dark text-white font-semibold text-sm hover:bg-zinc-800 disabled:opacity-60 transition flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl liquid-glass-dark text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-60 transition-all duration-150 flex items-center justify-center gap-2"
             >
               {submittingMode === 'qris' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -243,7 +272,7 @@ export function CartSheet({
               type="button"
               disabled={submittingMode !== null}
               onClick={() => handleCheckout('kasir')}
-              className="w-full py-3 rounded-2xl liquid-pill text-zinc-950 font-semibold text-sm hover:bg-white disabled:opacity-60 transition flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-2xl liquid-pill text-zinc-950 font-semibold text-sm hover:bg-white active:scale-[0.98] disabled:opacity-60 transition-all duration-150 flex items-center justify-center gap-2"
             >
               {submittingMode === 'kasir' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

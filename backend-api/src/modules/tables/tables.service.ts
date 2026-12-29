@@ -40,6 +40,16 @@ export class TablesService {
     private readonly menusService: MenusService,
   ) {}
 
+  private generateShortQrToken(): string {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = randomBytes(8);
+    let token = '';
+    for (let i = 0; i < 8; i++) {
+      token += alphabet[bytes[i] % alphabet.length];
+    }
+    return token;
+  }
+
   private mapTable(row: TableRow): TableEntity {
     return {
       id: row.id,
@@ -128,7 +138,7 @@ export class TablesService {
         [id],
       );
       if (activeQr.rowCount === 0) {
-        const token = randomBytes(16).toString('hex');
+        const token = this.generateShortQrToken();
         await client.query(
           'INSERT INTO qr_codes (table_id, token, active) VALUES ($1, $2, TRUE)',
           [id, token],
@@ -198,7 +208,7 @@ export class TablesService {
 
   async regenerateQrToken(tableId: string): Promise<QrCodeEntity> {
     await this.findById(tableId);
-    const newToken = randomBytes(16).toString('hex');
+    const newToken = this.generateShortQrToken();
 
     return this.db.withTransaction(async (client) => {
       await client.query(

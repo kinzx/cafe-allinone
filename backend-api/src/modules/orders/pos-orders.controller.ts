@@ -21,7 +21,7 @@ import { OrdersService } from './orders.service';
 
 @Controller('pos/orders')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('owner', 'manager', 'kasir')
+@Roles('owner', 'manager', 'kasir', 'barista')
 export class PosOrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 

@@ -29,13 +29,13 @@ export class CashController {
   constructor(private readonly cashService: CashService) {}
 
   @Get('pos/cash-sessions/current')
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   getCurrent(@CurrentUser() user: AuthenticatedUser) {
     return this.cashService.getCurrentOpenSession(user.id);
   }
 
   @Post('pos/cash-sessions/open')
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   open(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: OpenCashSessionDto,
@@ -45,7 +45,7 @@ export class CashController {
 
   @Post('pos/cash-sessions/:id/close')
   @HttpCode(HttpStatus.OK)
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   close(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CloseCashSessionDto,
@@ -54,13 +54,13 @@ export class CashController {
   }
 
   @Get('expenses')
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   listExpenses() {
     return this.cashService.listExpenses();
   }
 
   @Post('expenses')
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   createExpense(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateExpenseDto,

@@ -133,6 +133,7 @@ export class ShiftsService {
 
   async createShift(dto: CreateShiftDto) {
     try {
+      const defaultSlots = dto.type === 'pagi' ? 1 : 2;
       const res = await this.db.query<ShiftRow>(
         `INSERT INTO shifts (date, type, slot_count, start_time, end_time)
          VALUES ($1, $2, $3, $4, $5)
@@ -141,7 +142,7 @@ export class ShiftsService {
         [
           dto.date.slice(0, 10),
           dto.type,
-          dto.slotCount ?? 2,
+          dto.slotCount ?? defaultSlots,
           dto.startTime,
           dto.endTime,
         ],
@@ -404,15 +405,74 @@ export class ShiftsService {
     }));
   }
 
+  private getTodayWib(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  }
+
+  private getCurrentMonthWib(): string {
+    return this.getTodayWib().slice(0, 7);
+  }
+
+  private getNextMonthWib(): string {
+    const [y, m] = this.getCurrentMonthWib().split('-').map(Number);
+    const next = new Date(Date.UTC(y, m, 1));
+    return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}`;
+  }
+
+  private getMaxSlots(type: 'pagi' | 'malam'): number {
+    return type === 'pagi' ? 1 : 2;
+  }
+
   private resolveMonth(month?: string): string {
     if (month && /^\d{4}-\d{2}$/.test(month)) {
       return month;
     }
-    return new Date().toISOString().slice(0, 7);
+    return this.getNextMonthWib();
   }
 
   async getShiftWindow(month?: string) {
     const targetMonth = this.resolveMonth(month);
+    const currentMonth = this.getCurrentMonthWib();
+    const recommendedMonth = this.getNextMonthWib();
+
+    const openRowsRes = await this.db.query<ShiftWindowRow>(
+      `SELECT month, mode, open_at, close_at, updated_by, updated_at
+       FROM shift_schedule_windows
+       WHERE month >= $1 AND mode IN ('open', 'auto')`,
+      [currentMonth],
+    );
+    const now = new Date();
+    const openMonths = openRowsRes.rows
+      .filter((r) => {
+        if (r.mode === 'open') return true;
+        if (!r.open_at) return false;
+        const o = new Date(r.open_at);
+        const c = r.close_at ? new Date(r.close_at) : null;
+        return now >= o && (!c || now <= c);
+      })
+      .map((r) => r.month)
+      .sort();
+
+    if (targetMonth < currentMonth) {
+      return {
+        month: targetMonth,
+        mode: 'closed' as const,
+        openAt: null,
+        closeAt: null,
+        isOpen: false,
+        isPastMonth: true,
+        recommendedMonth,
+        openMonths,
+        reason:
+          'Bulan sudah lewat. Pengisian jadwal hanya untuk bulan yang dibuka owner.',
+      };
+    }
+
     const res = await this.db.query<ShiftWindowRow>(
       `SELECT month, mode, open_at, close_at, updated_by, updated_at
        FROM shift_schedule_windows
@@ -427,11 +487,16 @@ export class ShiftsService {
         openAt: null,
         closeAt: null,
         isOpen: false,
-        reason: 'Owner belum membuka pengisian jadwal untuk bulan ini',
+        isPastMonth: false,
+        recommendedMonth,
+        openMonths,
+        reason:
+          openMonths.length > 0
+            ? `Pengisian hanya dibuka untuk bulan ${openMonths.join(', ')}`
+            : 'Owner belum membuka pengisian jadwal untuk bulan ini',
       };
     }
 
-    const now = new Date();
     const openAt = row.open_at ? new Date(row.open_at) : null;
     const closeAt = row.close_at ? new Date(row.close_at) : null;
 
@@ -465,11 +530,21 @@ export class ShiftsService {
       openAt: openAt ? openAt.toISOString() : null,
       closeAt: closeAt ? closeAt.toISOString() : null,
       isOpen,
+      isPastMonth: false,
+      recommendedMonth,
+      openMonths,
       reason,
     };
   }
 
   async updateShiftWindow(userId: string, dto: UpdateShiftWindowDto) {
+    const currentMonth = this.getCurrentMonthWib();
+    if (dto.month < currentMonth) {
+      throw new BadRequestException(
+        'Tidak dapat membuka pengisian jadwal untuk bulan yang sudah lewat',
+      );
+    }
+
     const openAt = dto.openAt ? new Date(dto.openAt) : null;
     const closeAt = dto.closeAt ? new Date(dto.closeAt) : null;
 
@@ -479,18 +554,30 @@ export class ShiftsService {
       );
     }
 
-    await this.db.query(
-      `INSERT INTO shift_schedule_windows (month, mode, open_at, close_at, updated_by, updated_at)
-       VALUES ($1, $2, $3, $4, $5, NOW())
-       ON CONFLICT (month)
-       DO UPDATE SET
-         mode = EXCLUDED.mode,
-         open_at = EXCLUDED.open_at,
-         close_at = EXCLUDED.close_at,
-         updated_by = EXCLUDED.updated_by,
-         updated_at = NOW()`,
-      [dto.month, dto.mode, openAt, closeAt, userId],
-    );
+    await this.db.withTransaction(async (client) => {
+      // Strictly allow only the active opened month when owner clicks "Buka Sekarang"
+      if (dto.mode === 'open') {
+        await client.query(
+          `UPDATE shift_schedule_windows
+           SET mode = 'closed', updated_by = $1, updated_at = NOW()
+           WHERE month <> $2 AND mode = 'open'`,
+          [userId, dto.month],
+        );
+      }
+
+      await client.query(
+        `INSERT INTO shift_schedule_windows (month, mode, open_at, close_at, updated_by, updated_at)
+         VALUES ($1, $2, $3, $4, $5, NOW())
+         ON CONFLICT (month)
+         DO UPDATE SET
+           mode = EXCLUDED.mode,
+           open_at = EXCLUDED.open_at,
+           close_at = EXCLUDED.close_at,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = NOW()`,
+        [dto.month, dto.mode, openAt, closeAt, userId],
+      );
+    });
 
     return this.getShiftWindow(dto.month);
   }
@@ -612,8 +699,20 @@ export class ShiftsService {
   ) {
     const date = dto.date.slice(0, 10);
     const month = date.slice(0, 7);
+    const todayWib = this.getTodayWib();
+    const currentMonthWib = this.getCurrentMonthWib();
 
     if (!isManager) {
+      if (month < currentMonthWib) {
+        throw new ForbiddenException(
+          'Tidak dapat mengisi jadwal untuk bulan yang sudah lewat',
+        );
+      }
+      if (date < todayWib) {
+        throw new BadRequestException(
+          'Tidak dapat mengisi jadwal untuk tanggal yang sudah lewat',
+        );
+      }
       const window = await this.getShiftWindow(month);
       if (!window.isOpen) {
         throw new ForbiddenException(window.reason);
@@ -621,6 +720,67 @@ export class ShiftsService {
     }
 
     return this.db.withTransaction(async (client) => {
+      // Enforce slot capacity strictly before writing: pagi = 1, malam = 2
+      let shiftId: string | null = null;
+      if (dto.shiftType === 'pagi' || dto.shiftType === 'malam') {
+        const maxSlots = this.getMaxSlots(dto.shiftType);
+        const startTime = dto.shiftType === 'pagi' ? '08:00' : '15:00';
+        const endTime = dto.shiftType === 'pagi' ? '16:00' : '23:00';
+
+        const shiftRes = await client.query<{ id: string; slot_count: number }>(
+          `INSERT INTO shifts (date, type, slot_count, start_time, end_time)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (date, type)
+           DO UPDATE SET slot_count = LEAST(shifts.slot_count, $3)
+           RETURNING id, slot_count`,
+          [date, dto.shiftType, maxSlots, startTime, endTime],
+        );
+        shiftId = shiftRes.rows[0].id;
+        const effectiveLimit = Math.min(shiftRes.rows[0].slot_count, maxSlots);
+
+        // Lock shift row to prevent race conditions when two baristas submit simultaneously
+        await client.query('SELECT id FROM shifts WHERE id = $1 FOR UPDATE', [
+          shiftId,
+        ]);
+
+        const othersRes = await client.query<{ user_id: string; name: string }>(
+          `SELECT sa.user_id, u.name
+           FROM shift_assignments sa
+           INNER JOIN users u ON u.id = sa.user_id
+           WHERE sa.shift_id = $1 AND sa.user_id <> $2
+           ORDER BY sa.assigned_at ASC`,
+          [shiftId, userId],
+        );
+
+        if (othersRes.rows.length >= effectiveLimit) {
+          const names = othersRes.rows.map((o) => o.name).join(', ');
+          if (dto.shiftType === 'pagi') {
+            throw new ConflictException(
+              `Shift Pagi tanggal ${date} sudah terisi oleh ${names} (maks 1 orang).`,
+            );
+          }
+          throw new ConflictException(
+            `Shift Malam tanggal ${date} sudah penuh (${names}, maks 2 orang).`,
+          );
+        }
+      }
+
+      // Replace any other shift type the same user previously picked on this same date
+      await client.query(
+        `DELETE FROM shift_assignments sa
+         USING shifts s
+         WHERE sa.shift_id = s.id
+           AND sa.user_id = $1
+           AND s.date = $2
+           AND s.type <> $3`,
+        [userId, date, dto.shiftType],
+      );
+      await client.query(
+        `DELETE FROM shift_requests
+         WHERE user_id = $1 AND date = $2 AND shift_type <> $3`,
+        [userId, date, dto.shiftType],
+      );
+
       const res = await client.query<ShiftRequestRow>(
         `INSERT INTO shift_requests (user_id, date, shift_type, status, note)
          VALUES ($1, $2, $3, 'approved', $4)
@@ -632,19 +792,7 @@ export class ShiftsService {
       );
       const r = res.rows[0];
 
-      // Auto-fill shifts & shift_assignments for pagi/malam so it immediately shows in Shifts & Attendance
-      if (dto.shiftType === 'pagi' || dto.shiftType === 'malam') {
-        const startTime = dto.shiftType === 'pagi' ? '08:00' : '15:00';
-        const endTime = dto.shiftType === 'pagi' ? '16:00' : '23:00';
-        const shiftRes = await client.query<{ id: string }>(
-          `INSERT INTO shifts (date, type, slot_count, start_time, end_time)
-           VALUES ($1, $2, 4, $3, $4)
-           ON CONFLICT (date, type)
-           DO UPDATE SET slot_count = GREATEST(shifts.slot_count, 4)
-           RETURNING id`,
-          [date, dto.shiftType, startTime, endTime],
-        );
-        const shiftId = shiftRes.rows[0].id;
+      if (shiftId) {
         await client.query(
           `INSERT INTO shift_assignments (shift_id, user_id)
            VALUES ($1, $2)

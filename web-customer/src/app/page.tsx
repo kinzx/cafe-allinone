@@ -17,7 +17,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-md liquid-glass rounded-[2rem] p-8 text-center">
+      <div className="w-full max-w-md liquid-glass rounded-[2rem] p-8 text-center anim-modal-in">
         <div className="w-16 h-16 rounded-2xl liquid-glass-dark text-white flex items-center justify-center mx-auto mb-5">
           <Coffee className="w-8 h-8" />
         </div>
@@ -59,7 +59,7 @@ export default function HomePage() {
             />
             <button
               type="submit"
-              className="px-4 py-2.5 rounded-2xl liquid-glass-dark text-white text-sm font-semibold hover:bg-zinc-800 transition flex items-center gap-1"
+              className="px-4 py-2.5 rounded-2xl liquid-glass-dark text-white text-sm font-semibold hover:bg-zinc-800 active:scale-[0.98] transition-all duration-150 flex items-center gap-1"
             >
               Buka
               <ArrowRight className="w-4 h-4" />

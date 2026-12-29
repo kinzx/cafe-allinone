@@ -1,5 +1,13 @@
 package com.cafe.pos.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,14 +80,22 @@ fun BaristaQueueScreen(
             }
         }
 
-        if (error != null) {
-            Text(error!!, fontSize = 12.sp, color = ZincMuted)
+        AnimatedVisibility(
+            visible = error != null,
+            enter = fadeIn(tween(200)) + expandVertically(tween(200, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(160)) + shrinkVertically(tween(160, easing = FastOutSlowInEasing)),
+        ) {
+            Text(error.orEmpty(), fontSize = 12.sp, color = ZincMuted)
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(queue, key = { it.id }) { order ->
                 val shortCode = "#${order.id.replace("-", "").take(6).uppercase()}"
-                LiquidGlassCard {
+                LiquidGlassCard(
+                    modifier = Modifier.animateContentSize(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    ),
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

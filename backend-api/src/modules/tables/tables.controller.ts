@@ -50,7 +50,7 @@ export class TablesController {
   }
 
   @Patch(':id/status')
-  @Roles('owner', 'manager', 'kasir')
+  @Roles('owner', 'manager', 'kasir', 'barista')
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateTableStatusDto,

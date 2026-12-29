@@ -43,6 +43,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [activeQrTable, setActiveQrTable] = useState<CafeTable | null>(null);
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
+  const [showRawLink, setShowRawLink] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
 
   // Add table form
@@ -71,6 +72,7 @@ export function TablesQrView({ role }: TablesQrViewProps) {
   }, [loadTables]);
 
   useEffect(() => {
+    setShowRawLink(false);
     if (!activeQrTable?.qrToken) {
       setQrImageUrl(null);
       return;
@@ -407,9 +409,20 @@ export function TablesQrView({ role }: TablesQrViewProps) {
             )}
 
             {activeQrTable.qrToken && (
-              <p className="text-[11px] font-mono text-zinc-600 break-all bg-black/[0.04] p-2.5 rounded-xl">
-                {getCustomerWebUrl()}/m/{activeQrTable.qrToken}
-              </p>
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowRawLink((v) => !v)}
+                  className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 underline"
+                >
+                  {showRawLink ? 'Sembunyikan Link QR' : 'Tampilkan Link QR'}
+                </button>
+                {showRawLink && (
+                  <p className="text-[11px] font-mono text-zinc-600 break-all bg-black/[0.04] p-2.5 rounded-xl animate-fade-in">
+                    {getCustomerWebUrl()}/m/{activeQrTable.qrToken}
+                  </p>
+                )}
+              </div>
             )}
 
             <div className="flex flex-col gap-2">

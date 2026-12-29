@@ -1,5 +1,19 @@
 package com.cafe.pos.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +85,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
 
-    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    var selectedMonth by remember { mutableStateOf(YearMonth.now().plusMonths(1)) }
     val monthKey = selectedMonth.toString()
     val monthLabel = remember(selectedMonth) {
         val idLocale = Locale("id", "ID")
@@ -80,6 +94,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
 
     var subTab by remember { mutableIntStateOf(0) } // 0 = Kalender Bulanan, 1 = Daftar & Pengingat
     var myShifts by remember { mutableStateOf<List<ShiftDto>>(emptyList()) }
+    var allShifts by remember { mutableStateOf<List<ShiftDto>>(emptyList()) }
     var myRequests by remember { mutableStateOf<List<ShiftRequestDto>>(emptyList()) }
     var shiftWindow by remember { mutableStateOf<ShiftWindowDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -88,7 +103,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
     var enableH1 by remember { mutableStateOf(repository.sessionStore.reminderH1Enabled) }
     var enable2h by remember { mutableStateOf(repository.sessionStore.reminder2hEnabled) }
 
-    var selectedDate by remember { mutableStateOf(today) }
+    var selectedDate by remember { mutableStateOf(YearMonth.now().plusMonths(1).atDay(1)) }
     var reqType by remember { mutableStateOf("pagi") }
     var reqNote by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
@@ -96,9 +111,11 @@ fun BaristaScheduleScreen(repository: PosRepository) {
     suspend fun loadAll() {
         try {
             val shifts = repository.getMyShifts(monthKey)
+            val all = runCatching { repository.getAllShifts(monthKey) }.getOrDefault(emptyList())
             val requests = repository.getShiftRequests(monthKey)
             val window = repository.getShiftWindow(monthKey)
             myShifts = shifts
+            allShifts = all
             myRequests = requests
             shiftWindow = window
             ShiftReminderScheduler.scheduleForShifts(
@@ -182,7 +199,11 @@ fun BaristaScheduleScreen(repository: PosRepository) {
         }
 
         // Owner Window Status Banner
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+        LiquidGlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = tween(220, easing = FastOutSlowInEasing)),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -226,17 +247,47 @@ fun BaristaScheduleScreen(repository: PosRepository) {
             )
         }
 
-        if (error != null) {
-            Text(error!!, fontSize = 12.sp, color = ObsidianBlack, fontWeight = FontWeight.Medium)
+        AnimatedVisibility(
+            visible = error != null,
+            enter = fadeIn(tween(200)) + expandVertically(tween(200, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(160)) + shrinkVertically(tween(160, easing = FastOutSlowInEasing)),
+        ) {
+            Text(
+                text = error.orEmpty(),
+                fontSize = 12.sp,
+                color = ObsidianBlack,
+                fontWeight = FontWeight.Medium,
+            )
         }
-        if (feedback != null) {
-            Text(feedback!!, fontSize = 12.sp, color = Color(0xFF059669), fontWeight = FontWeight.SemiBold)
+        AnimatedVisibility(
+            visible = feedback != null,
+            enter = fadeIn(tween(200)) + expandVertically(tween(200, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(160)) + shrinkVertically(tween(160, easing = FastOutSlowInEasing)),
+        ) {
+            Text(
+                text = feedback.orEmpty(),
+                fontSize = 12.sp,
+                color = Color(0xFF059669),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
 
-        if (subTab == 0) {
+        AnimatedContent(
+            targetState = subTab,
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { dir * it / 8 }) togetherWith
+                    (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -dir * it / 8 })
+            },
+            modifier = Modifier.weight(1f),
+            label = "schedule_subtab_transition",
+        ) { activeSubTab ->
+        if (activeSubTab == 0) {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 // Interactive Monthly Calendar Grid (When I Work / Deputy style)
                 item {
@@ -285,16 +336,45 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                             val isToday = cellDate == today
                                             val isPast = cellDate.isBefore(today)
 
-                                            val bgColor = when (status) {
+                                            val targetBgColor = when (status) {
                                                 "pagi" -> ObsidianBlack
                                                 "malam" -> Color(0xFF52525B)
                                                 "libur" -> Color(0xFFE4E4E7)
                                                 else -> Color.White.copy(alpha = 0.65f)
                                             }
-                                            val fgColor = when (status) {
+                                            val targetFgColor = when (status) {
                                                 "pagi", "malam" -> Color.White
                                                 else -> ObsidianBlack
                                             }
+                                            val targetBorderColor = if (isSelected) {
+                                                Color(0xFF059669)
+                                            } else if (isToday) {
+                                                ObsidianBlack
+                                            } else {
+                                                Color.Black.copy(alpha = 0.08f)
+                                            }
+                                            val targetBorderWidth = if (isSelected) 2.dp else if (isToday) 1.5.dp else 0.7.dp
+
+                                            val bgColor by animateColorAsState(
+                                                targetValue = targetBgColor,
+                                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                label = "calendar_cell_bg",
+                                            )
+                                            val fgColor by animateColorAsState(
+                                                targetValue = targetFgColor,
+                                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                label = "calendar_cell_fg",
+                                            )
+                                            val borderColor by animateColorAsState(
+                                                targetValue = targetBorderColor,
+                                                animationSpec = tween(180, easing = FastOutSlowInEasing),
+                                                label = "calendar_cell_border_color",
+                                            )
+                                            val borderWidth by animateDpAsState(
+                                                targetValue = targetBorderWidth,
+                                                animationSpec = tween(180, easing = FastOutSlowInEasing),
+                                                label = "calendar_cell_border_width",
+                                            )
 
                                             Box(
                                                 modifier = Modifier
@@ -304,8 +384,8 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(bgColor)
                                                     .border(
-                                                        width = if (isSelected) 2.dp else if (isToday) 1.5.dp else 0.7.dp,
-                                                        color = if (isSelected) Color(0xFF059669) else if (isToday) ObsidianBlack else Color.Black.copy(alpha = 0.08f),
+                                                        width = borderWidth,
+                                                        color = borderColor,
                                                         shape = RoundedCornerShape(10.dp),
                                                     )
                                                     .clickable {
@@ -356,8 +436,26 @@ fun BaristaScheduleScreen(repository: PosRepository) {
 
                 // Quick-edit drawer card for selected date
                 item {
-                    val existingForDay = myRequests.firstOrNull { it.date.take(10) == selectedDate.toString() }
-                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    val selectedDateStr = selectedDate.toString()
+                    val isSelectedPast = selectedDate.isBefore(today)
+                    val existingForDay = myRequests.firstOrNull { it.date.take(10) == selectedDateStr }
+
+                    val pagiShift = allShifts.firstOrNull { it.date.take(10) == selectedDateStr && it.type == "pagi" }
+                    val malamShift = allShifts.firstOrNull { it.date.take(10) == selectedDateStr && it.type == "malam" }
+                    val iHavePagi = myShifts.any { it.date.take(10) == selectedDateStr && it.type == "pagi" }
+                    val iHaveMalam = myShifts.any { it.date.take(10) == selectedDateStr && it.type == "malam" }
+                    val otherPagiCount = ((pagiShift?.assignments?.size ?: 0) - if (iHavePagi) 1 else 0).coerceAtLeast(0)
+                    val otherMalamCount = ((malamShift?.assignments?.size ?: 0) - if (iHaveMalam) 1 else 0).coerceAtLeast(0)
+                    val isPagiFull = otherPagiCount >= 1
+                    val isMalamFull = otherMalamCount >= 2
+                    val isSlotFull = (reqType == "pagi" && isPagiFull) || (reqType == "malam" && isMalamFull)
+                    val canEditDay = isWindowOpen && !isSelectedPast
+
+                    LiquidGlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(animationSpec = tween(220, easing = FastOutSlowInEasing)),
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -369,19 +467,32 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = "Tanggal $selectedDate",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = ObsidianBlack,
-                                )
-                                if (isWindowOpen && existingForDay != null) {
+                                Column {
+                                    Text(
+                                        text = "Tanggal $selectedDate",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = ObsidianBlack,
+                                    )
+                                    Text(
+                                        text = "Pagi maks 1 orang · Malam maks 2 orang",
+                                        fontSize = 11.sp,
+                                        color = ZincMuted,
+                                    )
+                                }
+                                AnimatedVisibility(
+                                    visible = canEditDay && existingForDay != null,
+                                    enter = fadeIn(tween(180)),
+                                    exit = fadeOut(tween(140)),
+                                ) {
                                     IconButton(
                                         onClick = {
-                                            scope.launch {
-                                                runCatching { repository.deleteShiftRequest(existingForDay.id) }
-                                                feedback = "Jadwal $selectedDate dihapus."
-                                                loadAll()
+                                            existingForDay?.let { req ->
+                                                scope.launch {
+                                                    runCatching { repository.deleteShiftRequest(req.id) }
+                                                    feedback = "Jadwal $selectedDate dihapus."
+                                                    loadAll()
+                                                }
                                             }
                                         },
                                     ) {
@@ -391,10 +502,15 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                             }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("pagi" to "Pagi (08-16)", "malam" to "Malam (15-23)", "libur" to "Libur").forEach { (key, label) ->
+                                val options = listOf(
+                                    Triple("pagi", if (isPagiFull) "Pagi (Penuh)" else "Pagi (08-16)", !isPagiFull),
+                                    Triple("malam", if (isMalamFull) "Malam (Penuh)" else "Malam (${2 - otherMalamCount}/2)", !isMalamFull),
+                                    Triple("libur", "Libur", true),
+                                )
+                                options.forEach { (key, label, slotAvailable) ->
                                     FilterChip(
                                         selected = reqType == key,
-                                        enabled = isWindowOpen && !submitting,
+                                        enabled = canEditDay && !submitting && slotAvailable,
                                         onClick = { reqType = key },
                                         colors = monochromeFilterChipColors(),
                                         label = { Text(label, fontSize = 11.sp) },
@@ -407,7 +523,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                 onValueChange = { reqNote = it },
                                 label = { Text("Catatan (opsional)") },
                                 singleLine = true,
-                                enabled = isWindowOpen && !submitting,
+                                enabled = canEditDay && !submitting,
                                 colors = monochromeTextFieldColors(),
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
@@ -421,7 +537,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                         error = null
                                         try {
                                             repository.createShiftRequest(
-                                                date = selectedDate.toString(),
+                                                date = selectedDateStr,
                                                 shiftType = reqType,
                                                 note = reqNote.trim(),
                                             )
@@ -435,7 +551,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                         }
                                     }
                                 },
-                                enabled = isWindowOpen && !submitting,
+                                enabled = canEditDay && !submitting && !isSlotFull,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -444,7 +560,13 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                                 ),
                             ) {
                                 Text(
-                                    text = if (submitting) "Menyimpan..." else if (isWindowOpen) "SIMPAN JADWAL $selectedDate" else "DITUTUP OLEH OWNER",
+                                    text = when {
+                                        submitting -> "Menyimpan..."
+                                        !isWindowOpen -> "DITUTUP OLEH OWNER"
+                                        isSelectedPast -> "TANGGAL SUDAH LEWAT"
+                                        isSlotFull -> "SLOT SUDAH PENUH"
+                                        else -> "SIMPAN JADWAL $selectedDate"
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                 )
@@ -456,7 +578,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 item {
                     LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -558,6 +680,7 @@ fun BaristaScheduleScreen(repository: PosRepository) {
                     }
                 }
             }
+        }
         }
     }
 }
