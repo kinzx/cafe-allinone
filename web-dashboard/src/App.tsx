@@ -42,7 +42,12 @@ import {
 import { UsersView } from './components/UsersView';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { formatRupiah, shortOrderCode } from './lib/format';
-import { getPrinterSettings, useUiSettings } from './lib/settings';
+import {
+  getPrinterSettings,
+  playNotificationSound,
+  triggerNotificationVibration,
+  useUiSettings,
+} from './lib/settings';
 import { useTheme } from './lib/theme';
 import { Order, User } from './lib/types';
 
@@ -70,27 +75,8 @@ type TabKey =
   | 'settings';
 
 function playOrderChime(): void {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.3);
-  } catch {
-    // ignore autoplay restrictions before user gesture
-  }
+  playNotificationSound();
+  triggerNotificationVibration();
 }
 
 export default function App() {
@@ -260,6 +246,8 @@ export default function App() {
   const canUsePos =
     isManagerOrOwner || user.role === 'kasir' || user.role === 'barista';
 
+  const isEn = uiSettings.language === 'en';
+
   const navItems: {
     key: TabKey;
     label: string;
@@ -267,39 +255,79 @@ export default function App() {
     show: boolean;
     badge?: number;
   }[] = [
-    { key: 'pos', label: 'POS Kasir', icon: ShoppingBag, show: canUsePos },
+    {
+      key: 'pos',
+      label: isEn ? 'POS Cashier' : 'POS Kasir',
+      icon: ShoppingBag,
+      show: canUsePos,
+    },
     {
       key: 'orders',
-      label: 'Antrian & QR',
+      label: isEn ? 'Queue & QR' : 'Antrian & QR',
       icon: LayoutGrid,
       show: true,
       badge: liveBadgeCount,
     },
-    { key: 'cash', label: 'Sesi Kasir', icon: Wallet, show: canUsePos },
-    { key: 'menus', label: 'Menu & Harga', icon: UtensilsCrossed, show: true },
-    { key: 'tables', label: 'Meja & QR', icon: QrCode, show: true },
-    { key: 'stock', label: 'Stok & Resep', icon: Package, show: true },
-    { key: 'shifts', label: 'Shift & Absen', icon: Calendar, show: true },
+    {
+      key: 'cash',
+      label: isEn ? 'Cash Session' : 'Sesi Kasir',
+      icon: Wallet,
+      show: canUsePos,
+    },
+    {
+      key: 'menus',
+      label: isEn ? 'Menus & Prices' : 'Menu & Harga',
+      icon: UtensilsCrossed,
+      show: true,
+    },
+    {
+      key: 'tables',
+      label: isEn ? 'Tables & QR' : 'Meja & QR',
+      icon: QrCode,
+      show: true,
+    },
+    {
+      key: 'stock',
+      label: isEn ? 'Stock & Recipes' : 'Stok & Resep',
+      icon: Package,
+      show: true,
+    },
+    {
+      key: 'shifts',
+      label: isEn ? 'Shifts & Attendance' : 'Shift & Absen',
+      icon: Calendar,
+      show: true,
+    },
     {
       key: 'reports',
-      label: 'Laporan',
+      label: isEn ? 'Reports' : 'Laporan',
       icon: BarChart3,
       show: isManagerOrOwner,
     },
     {
       key: 'feedback',
-      label: 'Kritik & Saran',
+      label: isEn ? 'Feedback' : 'Kritik & Saran',
       icon: MessageSquareText,
       show: isManagerOrOwner,
     },
     {
       key: 'audit',
-      label: 'Audit Log',
+      label: isEn ? 'Audit Log' : 'Audit Log',
       icon: ShieldCheck,
       show: isManagerOrOwner,
     },
-    { key: 'users', label: 'Karyawan', icon: Users, show: isManagerOrOwner },
-    { key: 'settings', label: 'Pengaturan', icon: Settings, show: true },
+    {
+      key: 'users',
+      label: isEn ? 'Staff' : 'Karyawan',
+      icon: Users,
+      show: isManagerOrOwner,
+    },
+    {
+      key: 'settings',
+      label: isEn ? 'Settings' : 'Pengaturan',
+      icon: Settings,
+      show: true,
+    },
   ];
 
   return (
