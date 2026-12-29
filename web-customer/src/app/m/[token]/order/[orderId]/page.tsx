@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
@@ -40,6 +40,23 @@ const RATING_LABELS: Record<number, string> = {
   4: 'Puas',
   5: 'Sangat Puas',
 };
+
+const POSITIVE_FEEDBACK_TAGS = [
+  'Layanan cepat',
+  'Barista ramah',
+  'Rasa enak',
+  'Tempat nyaman',
+  'Harga pas',
+  'Penyajian rapi',
+];
+
+const CRITICAL_FEEDBACK_TAGS = [
+  'Layanan agak lama',
+  'Rasa kurang pas',
+  'Kurang ramah',
+  'Tempat kurang bersih',
+  'Suhu kurang sesuai',
+];
 
 const PROGRESS_STEPS: { key: OrderStatus; label: string; desc: string }[] = [
   {
@@ -106,9 +123,20 @@ export default function OrderStatusPage({
   const [feedback, setFeedback] = useState<OrderFeedback | null>(null);
   const [feedbackChecked, setFeedbackChecked] = useState(false);
   const [rating, setRating] = useState<number>(5);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const commentRef = useRef<HTMLTextAreaElement>(null);
+
+  const feedbackTags =
+    rating >= 4 ? POSITIVE_FEEDBACK_TAGS : CRITICAL_FEEDBACK_TAGS;
+
+  const toggleFeedbackTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  };
 
   const loadOrder = useCallback(
     async (silent = false) => {
@@ -188,10 +216,17 @@ export default function OrderStatusPage({
     e.preventDefault();
     setSendingFeedback(true);
     setFeedbackError(null);
+    const trimmed = comment.trim();
+    const combinedComment =
+      selectedTags.length > 0 && trimmed
+        ? `${selectedTags.join(', ')} — ${trimmed}`
+        : selectedTags.length > 0
+          ? selectedTags.join(', ')
+          : trimmed;
     try {
       const saved = await submitOrderFeedback(token, orderId, {
         rating,
-        ...(comment.trim() ? { comment: comment.trim() } : {}),
+        ...(combinedComment ? { comment: combinedComment } : {}),
       });
       setFeedback(saved);
     } catch (err) {
@@ -588,7 +623,14 @@ export default function OrderStatusPage({
                       <button
                         key={star}
                         type="button"
-                        onClick={() => setRating(star)}
+                        onClick={() => {
+                          const wasPositive = rating >= 4;
+                          const nextPositive = star >= 4;
+                          setRating(star);
+                          if (wasPositive !== nextPositive) {
+                            setSelectedTags([]);
+                          }
+                        }}
                         aria-label={`Beri rating ${star} dari 5`}
                         className="p-1.5 rounded-xl hover:bg-black/[0.06] transition active:scale-90"
                       >
@@ -607,7 +649,41 @@ export default function OrderStatusPage({
                   </p>
                 </div>
 
+                {/* Quick Template Chips */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-zinc-500 text-center">
+                    Pilih cepat (opsional):
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {feedbackTags.map((tag) => {
+                      const active = selectedTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleFeedbackTag(tag)}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
+                            active
+                              ? 'bg-zinc-950 text-white'
+                              : 'liquid-pill text-zinc-700 hover:bg-white'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => commentRef.current?.focus()}
+                      className="px-3 py-1.5 rounded-full text-[11px] font-semibold liquid-pill text-zinc-700 hover:bg-white transition active:scale-95"
+                    >
+                      Lainnya...
+                    </button>
+                  </div>
+                </div>
+
                 <textarea
+                  ref={commentRef}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   maxLength={1000}
