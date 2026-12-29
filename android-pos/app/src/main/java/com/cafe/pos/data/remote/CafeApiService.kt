@@ -51,6 +51,9 @@ interface CafeApiService {
     @POST("barista/handovers")
     suspend fun createHandover(@Body body: CreateHandoverRequest): HandoverDto
 
+    @GET("shifts")
+    suspend fun getAllShifts(@Query("month") month: String? = null): List<ShiftDto>
+
     @GET("shifts/my")
     suspend fun getMyShifts(@Query("month") month: String? = null): List<ShiftDto>
 
@@ -65,6 +68,9 @@ interface CafeApiService {
 
     @DELETE("shifts/requests/{id}")
     suspend fun deleteShiftRequest(@Path("id") id: String): Map<String, Any>
+
+    @GET("attendance")
+    suspend fun getAttendance(@Query("month") month: String? = null): List<AttendanceDto>
 
     @GET("attendance/current")
     suspend fun getCurrentAttendance(): AttendanceDto?

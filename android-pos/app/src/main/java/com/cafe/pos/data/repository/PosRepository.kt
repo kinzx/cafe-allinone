@@ -50,6 +50,7 @@ class PosRepository(private val context: Context) {
     suspend fun login(phone: String, pin: String): UserDto {
         val res = api().login(LoginRequest(phone = phone, pin = pin))
         sessionStore.token = res.token
+        sessionStore.userId = res.user.id
         sessionStore.userName = res.user.name
         sessionStore.userRole = res.user.role
         return res.user
@@ -186,6 +187,8 @@ class PosRepository(private val context: Context) {
         api().closeCashSession(id, CloseCashSessionRequest(closingCash = closingCash))
 
     // Barista Schedule, Attendance, Recipes, Stock & Handovers
+    suspend fun getAllShifts(month: String? = null): List<ShiftDto> = api().getAllShifts(month)
+
     suspend fun getMyShifts(month: String? = null): List<ShiftDto> = api().getMyShifts(month)
 
     suspend fun getShiftWindow(month: String? = null): ShiftWindowDto = api().getShiftWindow(month)
@@ -208,6 +211,9 @@ class PosRepository(private val context: Context) {
     suspend fun deleteShiftRequest(id: String) {
         api().deleteShiftRequest(id)
     }
+
+    suspend fun getAttendance(month: String? = null): List<AttendanceDto> =
+        api().getAttendance(month)
 
     suspend fun getCurrentAttendance(): AttendanceDto? = api().getCurrentAttendance()
 

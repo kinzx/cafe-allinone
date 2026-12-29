@@ -1,5 +1,13 @@
 package com.cafe.pos.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
@@ -52,7 +60,7 @@ import kotlinx.coroutines.launch
 fun BaristaHomeScreen(
     repository: PosRepository,
     refreshSignal: Int,
-    onOpenQueue: () -> Unit,
+    onOpenAttendance: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenSop: () -> Unit,
 ) {
@@ -64,7 +72,6 @@ fun BaristaHomeScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var nextShift by remember { mutableStateOf<ShiftDto?>(null) }
     var attendance by remember { mutableStateOf<AttendanceDto?>(null) }
-    var queueCount by remember { mutableIntStateOf(0) }
     var lowStockCount by remember { mutableIntStateOf(0) }
 
     suspend fun loadHome() {
@@ -85,7 +92,6 @@ fun BaristaHomeScreen(
             )
 
             attendance = runCatching { repository.getCurrentAttendance() }.getOrNull()
-            queueCount = runCatching { repository.getBaristaQueue().size }.getOrDefault(0)
             lowStockCount = runCatching { repository.getStockAlerts().size }.getOrDefault(0)
         } finally {
             loading = false
@@ -117,7 +123,11 @@ fun BaristaHomeScreen(
             )
         }
 
-        if (loading) {
+        AnimatedVisibility(
+            visible = loading,
+            enter = fadeIn(tween(200)) + expandVertically(tween(220, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(180)) + shrinkVertically(tween(200, easing = FastOutSlowInEasing)),
+        ) {
             LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -133,7 +143,12 @@ fun BaristaHomeScreen(
         }
 
         // Next Shift Dark Liquid Glass Card
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), dark = true) {
+        LiquidGlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = tween(240, easing = FastOutSlowInEasing)),
+            dark = true,
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -199,7 +214,11 @@ fun BaristaHomeScreen(
         }
 
         // Clock-In / Clock-Out Card
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+        LiquidGlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = tween(240, easing = FastOutSlowInEasing)),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -264,8 +283,17 @@ fun BaristaHomeScreen(
                     )
                 }
 
-                if (message != null) {
-                    Text(message!!, fontSize = 12.sp, color = ObsidianBlack, fontWeight = FontWeight.Medium)
+                AnimatedVisibility(
+                    visible = message != null,
+                    enter = fadeIn(tween(200)) + expandVertically(tween(200, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(tween(160)) + shrinkVertically(tween(160, easing = FastOutSlowInEasing)),
+                ) {
+                    Text(
+                        text = message.orEmpty(),
+                        fontSize = 12.sp,
+                        color = ObsidianBlack,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         }
@@ -282,20 +310,20 @@ fun BaristaHomeScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(Icons.Default.Coffee, contentDescription = null, tint = ObsidianBlack)
-                    Text("Antrian Order", fontSize = 12.sp, color = ZincMuted)
+                    Icon(Icons.Default.Fingerprint, contentDescription = null, tint = ObsidianBlack)
+                    Text("Absensi", fontSize = 12.sp, color = ZincMuted)
                     Text(
-                        text = "$queueCount order",
+                        text = if (attendance != null) "Bertugas" else "Belum In",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = ObsidianBlack,
                     )
                     OutlinedButton(
-                        onClick = onOpenQueue,
+                        onClick = onOpenAttendance,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text("Buka Antrian", fontSize = 11.sp, color = ObsidianBlack)
+                        Text("Buka Absensi", fontSize = 11.sp, color = ObsidianBlack)
                     }
                 }
             }

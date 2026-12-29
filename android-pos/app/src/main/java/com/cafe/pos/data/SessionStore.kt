@@ -10,6 +10,10 @@ class SessionStore(context: Context) {
         get() = prefs.getString("jwt_token", null)
         set(value) = prefs.edit().putString("jwt_token", value).apply()
 
+    var userId: String?
+        get() = prefs.getString("user_id", null)
+        set(value) = prefs.edit().putString("user_id", value).apply()
+
     var userName: String?
         get() = prefs.getString("user_name", null)
         set(value) = prefs.edit().putString("user_name", value).apply()
@@ -48,6 +52,7 @@ class SessionStore(context: Context) {
     fun clearAuth() {
         prefs.edit()
             .remove("jwt_token")
+            .remove("user_id")
             .remove("user_name")
             .remove("user_role")
             .apply()

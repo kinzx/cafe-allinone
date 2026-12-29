@@ -125,6 +125,12 @@ data class SyncBatchResponse(
     val duplicates: Int,
 )
 
+data class ShiftAssignmentDto(
+    val userId: String,
+    val name: String,
+    val role: String,
+)
+
 data class ShiftDto(
     val id: String,
     val date: String,
@@ -132,6 +138,7 @@ data class ShiftDto(
     val slotCount: Int,
     val startTime: String,
     val endTime: String,
+    val assignments: List<ShiftAssignmentDto> = emptyList(),
 )
 
 data class ShiftRequestDto(
@@ -150,6 +157,9 @@ data class ShiftWindowDto(
     val openAt: String? = null,
     val closeAt: String? = null,
     val isOpen: Boolean,
+    val isPastMonth: Boolean = false,
+    val recommendedMonth: String? = null,
+    val openMonths: List<String> = emptyList(),
     val reason: String,
 )
 
@@ -162,9 +172,15 @@ data class CreateShiftRequestBody(
 data class AttendanceDto(
     val id: String,
     val userId: String,
+    val userName: String? = null,
+    val userRole: String? = null,
     val shiftId: String? = null,
+    val shiftDate: String? = null,
+    val shiftType: String? = null,
     val clockIn: String? = null,
     val clockOut: String? = null,
+    val lateMinutes: Int = 0,
+    val overtimeMinutes: Int = 0,
     val note: String? = null,
 )
 
