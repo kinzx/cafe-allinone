@@ -24,19 +24,46 @@ import {
 
 const TOKEN_STORAGE_KEY = 'cafe_dashboard_token';
 
+function isPrivateHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(host)
+  );
+}
+
+function resolveDevHostUrl(rawUrl: string): string {
+  if (!import.meta.env.DEV || typeof window === 'undefined') {
+    return rawUrl;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    if (isPrivateHost(parsed.hostname) && isPrivateHost(window.location.hostname)) {
+      parsed.hostname = window.location.hostname;
+      return parsed.toString().replace(/\/+$/, '');
+    }
+  } catch {
+    // ignore malformed URL and fall back to rawUrl
+  }
+  return rawUrl;
+}
+
 function getApiBaseUrl(): string {
   const raw =
     (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
     'http://localhost:3000/v1';
-  const cleaned = raw.replace(/\/+$/, '');
+  const cleaned = resolveDevHostUrl(raw.replace(/\/+$/, ''));
   return cleaned.endsWith('/v1') ? cleaned : `${cleaned}/v1`;
 }
 
 export function getCustomerWebUrl(): string {
-  return (
+  const raw = (
     (import.meta.env.VITE_CUSTOMER_URL as string | undefined)?.trim() ||
     'http://localhost:3001'
   ).replace(/\/+$/, '');
+  return resolveDevHostUrl(raw);
 }
 
 export function getStoredToken(): string | null {

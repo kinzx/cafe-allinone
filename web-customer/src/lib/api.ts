@@ -5,11 +5,38 @@ import {
   TableMenuResponse,
 } from './types';
 
+function isPrivateHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(host)
+  );
+}
+
 function getApiBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:3000/v1';
-  const cleaned = raw.replace(/\/+$/, '');
-  return cleaned.endsWith('/v1') ? cleaned : `${cleaned}/v1`;
+  const raw = (
+    process.env.NEXT_PUBLIC_API_URL?.trim() || 'http://localhost:3000/v1'
+  ).replace(/\/+$/, '');
+
+  let resolved = raw;
+  if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+    try {
+      const parsed = new URL(raw);
+      if (
+        isPrivateHost(parsed.hostname) &&
+        isPrivateHost(window.location.hostname)
+      ) {
+        parsed.hostname = window.location.hostname;
+        resolved = parsed.toString().replace(/\/+$/, '');
+      }
+    } catch {
+      // ignore malformed URL
+    }
+  }
+
+  return resolved.endsWith('/v1') ? resolved : `${resolved}/v1`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
