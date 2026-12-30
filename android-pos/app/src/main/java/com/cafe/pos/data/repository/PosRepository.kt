@@ -217,11 +217,35 @@ class PosRepository(private val context: Context) {
 
     suspend fun getCurrentAttendance(): AttendanceDto? = api().getCurrentAttendance()
 
-    suspend fun clockIn(shiftId: String? = null, note: String? = null): AttendanceDto =
-        api().clockIn(ClockRequest(shiftId = shiftId, note = note?.takeIf { it.isNotBlank() }))
+    suspend fun clockIn(
+        shiftId: String? = null,
+        note: String? = null,
+        qrToken: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null,
+    ): AttendanceDto = api().clockIn(
+        ClockRequest(
+            shiftId = shiftId,
+            note = note?.takeIf { it.isNotBlank() },
+            qrToken = qrToken?.takeIf { it.isNotBlank() },
+            latitude = latitude,
+            longitude = longitude,
+        ),
+    )
 
-    suspend fun clockOut(note: String? = null): AttendanceDto =
-        api().clockOut(ClockRequest(note = note?.takeIf { it.isNotBlank() }))
+    suspend fun clockOut(
+        note: String? = null,
+        qrToken: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null,
+    ): AttendanceDto = api().clockOut(
+        ClockRequest(
+            note = note?.takeIf { it.isNotBlank() },
+            qrToken = qrToken?.takeIf { it.isNotBlank() },
+            latitude = latitude,
+            longitude = longitude,
+        ),
+    )
 
     suspend fun getIngredients(): List<IngredientDto> = api().getIngredients()
 

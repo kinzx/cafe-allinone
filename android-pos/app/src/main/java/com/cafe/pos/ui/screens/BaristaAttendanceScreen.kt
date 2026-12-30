@@ -1,5 +1,16 @@
 package com.cafe.pos.ui.screens
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,6 +21,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,12 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.GpsOff
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.cafe.pos.data.remote.AttendanceDto
 import com.cafe.pos.data.remote.ShiftDto
 import com.cafe.pos.data.repository.PosRepository
@@ -48,12 +66,16 @@ import com.cafe.pos.ui.theme.LiquidGlassCard
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
 import com.cafe.pos.ui.theme.monochromeTextFieldColors
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.coroutines.resume
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 private fun formatClockTime(iso: String?): String {
     if (iso.isNullOrBlank()) return "-"
@@ -75,17 +97,67 @@ private fun formatClockDate(iso: String?): String {
     }
 }
 
+private fun isGpsEnabled(context: Context): Boolean {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+    return runCatching {
+        lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }.getOrDefault(false)
+}
+
+@SuppressLint("MissingPermission")
+private suspend fun fetchBestLocation(context: Context): Location? {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+    val hasFine = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    val hasCoarse = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    if (!hasFine && !hasCoarse) return null
+
+    val lastKnown = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        .mapNotNull { provider -> runCatching { lm.getLastKnownLocation(provider) }.getOrNull() }
+        .maxByOrNull { it.time }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val provider = when {
+            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            else -> return lastKnown
+        }
+        val fresh = runCatching {
+            suspendCancellableCoroutine<Location?> { cont ->
+                lm.getCurrentLocation(
+                    provider,
+                    null,
+                    context.mainExecutor,
+                ) { location ->
+                    if (cont.isActive) cont.resume(location)
+                }
+            }
+        }.getOrNull()
+        if (fresh != null) return fresh
+    }
+
+    return lastKnown
+}
+
 @Composable
 fun BaristaAttendanceScreen(
     repository: PosRepository,
     refreshSignal: Int,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentMonth = remember { YearMonth.now().toString() }
     val todayStr = remember { LocalDate.now().toString() }
 
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
+    var gpsActive by remember { mutableStateOf(isGpsEnabled(context)) }
     var currentAttendance by remember { mutableStateOf<AttendanceDto?>(null) }
     var todayShift by remember { mutableStateOf<ShiftDto?>(null) }
     var history by remember { mutableStateOf<List<AttendanceDto>>(emptyList()) }
@@ -95,6 +167,7 @@ fun BaristaAttendanceScreen(
 
     suspend fun loadData() {
         loading = true
+        gpsActive = isGpsEnabled(context)
         try {
             val current = runCatching { repository.getCurrentAttendance() }.getOrNull()
             val shifts = runCatching { repository.getMyShifts(currentMonth) }.getOrDefault(emptyList())
@@ -121,14 +194,131 @@ fun BaristaAttendanceScreen(
         }
     }
 
+    val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val raw = result.contents?.trim()
+        if (raw.isNullOrEmpty()) {
+            message = "Scan QR dibatalkan."
+            return@rememberLauncherForActivityResult
+        }
+        val token = raw.removePrefix("CAFE_ATTENDANCE:").trim()
+
+        scope.launch {
+            busy = true
+            message = null
+            error = null
+            try {
+                gpsActive = isGpsEnabled(context)
+                if (!gpsActive) {
+                    error = "GPS belum aktif. Aktifkan GPS terlebih dahulu."
+                    return@launch
+                }
+                val location = fetchBestLocation(context)
+                if (location == null) {
+                    error = "Tidak bisa mendapatkan lokasi GPS. Pastikan berada di area terbuka & izin lokasi aktif."
+                    return@launch
+                }
+
+                val saved = if (currentAttendance != null) {
+                    repository.clockOut(
+                        note = note.trim(),
+                        qrToken = token,
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                    )
+                } else {
+                    repository.clockIn(
+                        shiftId = todayShift?.id,
+                        note = note.trim(),
+                        qrToken = token,
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                    )
+                }
+                val distPart = saved.distanceMeters?.let { " ($it m dari cafe)" } ?: ""
+                message = if (currentAttendance != null) {
+                    "Clock-Out QR berhasil$distPart."
+                } else {
+                    "Clock-In QR berhasil$distPart."
+                }
+                note = ""
+                loadData()
+            } catch (e: Exception) {
+                error = e.message ?: "Presensi QR gagal diverifikasi."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun startQrScan() {
+        val options = ScanOptions().apply {
+            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            setPrompt("Arahkan kamera ke QR Presensi Cafe")
+            setBeepEnabled(true)
+            setOrientationLocked(true)
+        }
+        qrLauncher.launch(options)
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val camOk = grants[Manifest.permission.CAMERA] == true ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val locOk = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+        if (!camOk) {
+            error = "Izin kamera diperlukan untuk memindai QR presensi."
+            return@rememberLauncherForActivityResult
+        }
+        if (!locOk) {
+            error = "Izin lokasi GPS diperlukan untuk presensi."
+            return@rememberLauncherForActivityResult
+        }
+        gpsActive = isGpsEnabled(context)
+        if (!gpsActive) {
+            error = "GPS perangkat belum aktif. Tekan 'Aktifkan GPS' lalu coba lagi."
+            return@rememberLauncherForActivityResult
+        }
+        startQrScan()
+    }
+
+    fun triggerAttendanceFlow() {
+        error = null
+        message = null
+        gpsActive = isGpsEnabled(context)
+        val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA)
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+
+        if (needed.isNotEmpty()) {
+            permissionLauncher.launch(needed.toTypedArray())
+            return
+        }
+        if (!gpsActive) {
+            error = "GPS perangkat belum aktif. Tekan 'Aktifkan GPS' terlebih dahulu."
+            return
+        }
+        startQrScan()
+    }
+
     LaunchedEffect(refreshSignal) {
         loadData()
     }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 88.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -139,19 +329,74 @@ fun BaristaAttendanceScreen(
             ) {
                 Column {
                     Text(
-                        text = "Absensi Shift",
+                        text = "Absensi Shift (QR + GPS)",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = ObsidianBlack,
                     )
                     Text(
-                        text = "Riwayat kehadiran bulan $currentMonth",
+                        text = "Wajib aktifkan GPS & scan QR di area cafe · $currentMonth",
                         fontSize = 12.sp,
                         color = ZincMuted,
                     )
                 }
                 IconButton(onClick = { scope.launch { loadData() } }) {
                     Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = ObsidianBlack)
+                }
+            }
+        }
+
+        // GPS Status Card
+        item {
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = if (gpsActive) Icons.Default.GpsFixed else Icons.Default.GpsOff,
+                            contentDescription = null,
+                            tint = ObsidianBlack,
+                        )
+                        Column {
+                            Text(
+                                text = if (gpsActive) "GPS Aktif" else "GPS Belum Aktif",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = ObsidianBlack,
+                            )
+                            Text(
+                                text = if (gpsActive) {
+                                    "Siap memverifikasi lokasi saat scan QR."
+                                } else {
+                                    "Nyalakan lokasi agar presensi bisa diverifikasi."
+                                },
+                                fontSize = 11.sp,
+                                color = ZincMuted,
+                            )
+                        }
+                    }
+
+                    if (!gpsActive) {
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text("Aktifkan", fontSize = 11.sp, color = ObsidianBlack)
+                        }
+                    }
                 }
             }
         }
@@ -216,31 +461,7 @@ fun BaristaAttendanceScreen(
                     )
 
                     Button(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                message = null
-                                error = null
-                                try {
-                                    if (currentAttendance != null) {
-                                        repository.clockOut(note = note.trim())
-                                        message = "Clock-Out berhasil dicatat."
-                                    } else {
-                                        repository.clockIn(
-                                            shiftId = todayShift?.id,
-                                            note = note.trim(),
-                                        )
-                                        message = "Clock-In berhasil dicatat."
-                                    }
-                                    note = ""
-                                    loadData()
-                                } catch (e: Exception) {
-                                    error = e.message ?: "Gagal menyimpan absensi"
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        },
+                        onClick = { triggerAttendanceFlow() },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -249,13 +470,18 @@ fun BaristaAttendanceScreen(
                             contentColor = ObsidianBlack,
                         ),
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = null,
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
                         Text(
                             text = if (busy) {
-                                "MENYIMPAN..."
+                                "MEMVERIFIKASI..."
                             } else if (currentAttendance != null) {
-                                "CLOCK-OUT SEKARANG"
+                                "SCAN QR & CLOCK-OUT"
                             } else {
-                                "CLOCK-IN SEKARANG"
+                                "SCAN QR & CLOCK-IN"
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
@@ -368,7 +594,10 @@ fun BaristaAttendanceScreen(
                                 color = ObsidianBlack,
                             )
                             Text(
-                                text = if (row.clockOut.isNullOrBlank()) "AKTIF" else "SELESAI",
+                                text = buildString {
+                                    append(if (row.clockOut.isNullOrBlank()) "AKTIF" else "SELESAI")
+                                    if (row.qrVerified) append(" · QR ✓")
+                                },
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (row.clockOut.isNullOrBlank()) ObsidianBlack else ZincMuted,

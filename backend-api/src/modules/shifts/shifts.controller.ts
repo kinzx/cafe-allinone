@@ -25,6 +25,7 @@ import {
   ClockOutDto,
   CreateShiftDto,
   CreateShiftRequestDto,
+  UpdateAttendanceQrConfigDto,
   UpdateShiftRequestStatusDto,
   UpdateShiftWindowDto,
 } from './dto/shift.dto';
@@ -133,6 +134,24 @@ export class ShiftsController {
     return this.shiftsService.listAttendance(month);
   }
 
+  @Get('attendance/qr-config')
+  @Roles('owner', 'manager')
+  getAttendanceQrConfig() {
+    return this.shiftsService.getAttendanceQrConfig();
+  }
+
+  @Patch('attendance/qr-config')
+  @Roles('owner', 'manager')
+  updateAttendanceQrConfig(@Body() dto: UpdateAttendanceQrConfigDto) {
+    return this.shiftsService.updateAttendanceQrConfig(dto);
+  }
+
+  @Post('attendance/qr-config/regenerate')
+  @Roles('owner', 'manager')
+  regenerateAttendanceQrToken() {
+    return this.shiftsService.regenerateAttendanceQrToken();
+  }
+
   @Get('attendance/current')
   getCurrentAttendance(@CurrentUser() user: AuthenticatedUser) {
     return this.shiftsService.getCurrentAttendance(user.id);
@@ -141,12 +160,14 @@ export class ShiftsController {
   @Post('attendance/clock-in')
   @HttpCode(HttpStatus.OK)
   clockIn(@CurrentUser() user: AuthenticatedUser, @Body() dto: ClockInDto) {
-    return this.shiftsService.clockIn(user.id, dto);
+    const isManager = user.role === 'owner' || user.role === 'manager';
+    return this.shiftsService.clockIn(user.id, dto, isManager);
   }
 
   @Post('attendance/clock-out')
   @HttpCode(HttpStatus.OK)
   clockOut(@CurrentUser() user: AuthenticatedUser, @Body() dto: ClockOutDto) {
-    return this.shiftsService.clockOut(user.id, dto);
+    const isManager = user.role === 'owner' || user.role === 'manager';
+    return this.shiftsService.clockOut(user.id, dto, isManager);
   }
 }

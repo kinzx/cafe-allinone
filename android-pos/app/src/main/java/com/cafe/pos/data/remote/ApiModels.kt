@@ -181,12 +181,17 @@ data class AttendanceDto(
     val clockOut: String? = null,
     val lateMinutes: Int = 0,
     val overtimeMinutes: Int = 0,
+    val distanceMeters: Int? = null,
+    val qrVerified: Boolean = false,
     val note: String? = null,
 )
 
 data class ClockRequest(
     val shiftId: String? = null,
     val note: String? = null,
+    val qrToken: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 data class IngredientDto(

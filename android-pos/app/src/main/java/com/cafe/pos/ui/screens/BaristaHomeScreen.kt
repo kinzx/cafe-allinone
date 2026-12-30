@@ -106,7 +106,7 @@ fun BaristaHomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 88.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
@@ -248,27 +248,7 @@ fun BaristaHomeScreen(
                 )
 
                 Button(
-                    onClick = {
-                        scope.launch {
-                            actionBusy = true
-                            message = null
-                            try {
-                                if (attendance != null) {
-                                    repository.clockOut()
-                                    attendance = null
-                                    message = "Clock-Out berhasil dicatat."
-                                } else {
-                                    attendance = repository.clockIn(shiftId = nextShift?.id)
-                                    message = "Clock-In berhasil dicatat."
-                                }
-                            } catch (e: Exception) {
-                                message = e.message ?: "Gagal memperbarui absensi"
-                            } finally {
-                                actionBusy = false
-                            }
-                        }
-                    },
-                    enabled = !actionBusy,
+                    onClick = onOpenAttendance,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -277,7 +257,7 @@ fun BaristaHomeScreen(
                     ),
                 ) {
                     Text(
-                        text = if (attendance != null) "CLOCK-OUT SEKARANG" else "CLOCK-IN SEKARANG",
+                        text = if (attendance != null) "SCAN QR CLOCK-OUT" else "SCAN QR CLOCK-IN",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                     )

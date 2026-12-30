@@ -12,6 +12,7 @@ import {
   ClockOutDto,
   CreateShiftDto,
   CreateShiftRequestDto,
+  UpdateAttendanceQrConfigDto,
   UpdateShiftRequestStatusDto,
   UpdateShiftWindowDto,
 } from './dto/shift.dto';
@@ -43,7 +44,44 @@ interface AttendanceRow {
   late_minutes: number;
   overtime_minutes: number;
   note: string | null;
+  clock_in_lat?: number | null;
+  clock_in_lng?: number | null;
+  clock_in_distance_m?: number | null;
+  clock_out_lat?: number | null;
+  clock_out_lng?: number | null;
+  clock_out_distance_m?: number | null;
+  qr_verified?: boolean;
   created_at: Date;
+}
+
+interface AttendanceSettingsRow {
+  id: number;
+  cafe_lat: number | null;
+  cafe_lng: number | null;
+  radius_meters: number;
+  qr_token: string;
+  require_qr_gps: boolean;
+  updated_at: Date;
+}
+
+function haversineMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
 }
 
 interface ShiftWindowRow {
@@ -203,7 +241,132 @@ export class ShiftsService {
     });
   }
 
-  async clockIn(userId: string, dto: ClockInDto) {
+  private async ensureAttendanceSettings(): Promise<AttendanceSettingsRow> {
+    await this.db.query(
+      `INSERT INTO attendance_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`,
+    );
+    const res = await this.db.query<AttendanceSettingsRow>(
+      `SELECT id, cafe_lat, cafe_lng, radius_meters, qr_token, require_qr_gps, updated_at
+       FROM attendance_settings WHERE id = 1`,
+    );
+    return res.rows[0];
+  }
+
+  async getAttendanceQrConfig() {
+    const s = await this.ensureAttendanceSettings();
+    return {
+      cafeLat: s.cafe_lat !== null ? Number(s.cafe_lat) : null,
+      cafeLng: s.cafe_lng !== null ? Number(s.cafe_lng) : null,
+      radiusMeters: Number(s.radius_meters),
+      qrToken: s.qr_token,
+      requireQrGps: Boolean(s.require_qr_gps),
+      updatedAt: s.updated_at,
+    };
+  }
+
+  async updateAttendanceQrConfig(dto: UpdateAttendanceQrConfigDto) {
+    const existing = await this.ensureAttendanceSettings();
+    const cafeLat = dto.cafeLat !== undefined ? dto.cafeLat : existing.cafe_lat;
+    const cafeLng = dto.cafeLng !== undefined ? dto.cafeLng : existing.cafe_lng;
+    const radiusMeters = dto.radiusMeters ?? existing.radius_meters;
+    const requireQrGps = dto.requireQrGps ?? existing.require_qr_gps;
+
+    const res = await this.db.query<AttendanceSettingsRow>(
+      `UPDATE attendance_settings
+       SET cafe_lat = $1, cafe_lng = $2, radius_meters = $3,
+           require_qr_gps = $4, updated_at = NOW()
+       WHERE id = 1
+       RETURNING id, cafe_lat, cafe_lng, radius_meters, qr_token, require_qr_gps, updated_at`,
+      [cafeLat, cafeLng, radiusMeters, requireQrGps],
+    );
+    const s = res.rows[0];
+    return {
+      cafeLat: s.cafe_lat !== null ? Number(s.cafe_lat) : null,
+      cafeLng: s.cafe_lng !== null ? Number(s.cafe_lng) : null,
+      radiusMeters: Number(s.radius_meters),
+      qrToken: s.qr_token,
+      requireQrGps: Boolean(s.require_qr_gps),
+      updatedAt: s.updated_at,
+    };
+  }
+
+  async regenerateAttendanceQrToken() {
+    await this.ensureAttendanceSettings();
+    const res = await this.db.query<AttendanceSettingsRow>(
+      `UPDATE attendance_settings
+       SET qr_token = encode(gen_random_bytes(16), 'hex'), updated_at = NOW()
+       WHERE id = 1
+       RETURNING id, cafe_lat, cafe_lng, radius_meters, qr_token, require_qr_gps, updated_at`,
+    );
+    const s = res.rows[0];
+    return {
+      cafeLat: s.cafe_lat !== null ? Number(s.cafe_lat) : null,
+      cafeLng: s.cafe_lng !== null ? Number(s.cafe_lng) : null,
+      radiusMeters: Number(s.radius_meters),
+      qrToken: s.qr_token,
+      requireQrGps: Boolean(s.require_qr_gps),
+      updatedAt: s.updated_at,
+    };
+  }
+
+  private async verifyQrAndGps(
+    payload: { qrToken?: string; latitude?: number; longitude?: number },
+    isManagerOrOwner: boolean,
+  ): Promise<{
+    qrVerified: boolean;
+    distanceMeters: number | null;
+    lat: number | null;
+    lng: number | null;
+  }> {
+    const providedAny =
+      payload.qrToken !== undefined ||
+      payload.latitude !== undefined ||
+      payload.longitude !== undefined;
+
+    if (!providedAny && isManagerOrOwner) {
+      return { qrVerified: false, distanceMeters: null, lat: null, lng: null };
+    }
+
+    const settings = await this.ensureAttendanceSettings();
+    const mustVerify = providedAny || settings.require_qr_gps;
+    if (!mustVerify) {
+      return { qrVerified: false, distanceMeters: null, lat: null, lng: null };
+    }
+
+    if (!payload.qrToken || payload.qrToken.trim() !== settings.qr_token) {
+      throw new BadRequestException(
+        'QR presensi tidak valid atau sudah diperbarui. Scan QR terbaru di cafe.',
+      );
+    }
+
+    const hasCafeGps = settings.cafe_lat !== null && settings.cafe_lng !== null;
+    let distanceMeters: number | null = null;
+    const lat = payload.latitude ?? null;
+    const lng = payload.longitude ?? null;
+
+    if (hasCafeGps) {
+      if (lat === null || lng === null) {
+        throw new BadRequestException(
+          'Lokasi GPS wajib diaktifkan untuk melakukan presensi.',
+        );
+      }
+      distanceMeters = haversineMeters(
+        lat,
+        lng,
+        Number(settings.cafe_lat),
+        Number(settings.cafe_lng),
+      );
+      if (distanceMeters > settings.radius_meters) {
+        throw new BadRequestException(
+          `Anda berada di luar area cafe (${distanceMeters} m, maks ${settings.radius_meters} m).`,
+        );
+      }
+    }
+
+    return { qrVerified: true, distanceMeters, lat, lng };
+  }
+
+  async clockIn(userId: string, dto: ClockInDto, isManagerOrOwner = false) {
     const openRes = await this.db.query<AttendanceRow>(
       `SELECT * FROM attendance
        WHERE user_id = $1 AND clock_out IS NULL
@@ -213,6 +376,8 @@ export class ShiftsService {
     if (openRes.rows[0]) {
       throw new BadRequestException('Anda sudah clock-in dan belum clock-out');
     }
+
+    const verification = await this.verifyQrAndGps(dto, isManagerOrOwner);
 
     let shiftId = dto.shiftId ?? null;
     if (!shiftId) {
@@ -229,10 +394,21 @@ export class ShiftsService {
     }
 
     const res = await this.db.query<AttendanceRow>(
-      `INSERT INTO attendance (user_id, shift_id, clock_in, note)
-       VALUES ($1, $2, NOW(), $3)
+      `INSERT INTO attendance (
+         user_id, shift_id, clock_in, note,
+         clock_in_lat, clock_in_lng, clock_in_distance_m, qr_verified
+       )
+       VALUES ($1, $2, NOW(), $3, $4, $5, $6, $7)
        RETURNING *`,
-      [userId, shiftId, dto.note ?? null],
+      [
+        userId,
+        shiftId,
+        dto.note ?? null,
+        verification.lat,
+        verification.lng,
+        verification.distanceMeters,
+        verification.qrVerified,
+      ],
     );
     const r = res.rows[0];
     return {
@@ -244,6 +420,8 @@ export class ShiftsService {
       lateMinutes: r.late_minutes,
       overtimeMinutes: r.overtime_minutes,
       note: r.note,
+      distanceMeters: r.clock_in_distance_m ?? null,
+      qrVerified: Boolean(r.qr_verified),
     };
   }
 
@@ -283,7 +461,7 @@ export class ShiftsService {
     }));
   }
 
-  async clockOut(userId: string, dto: ClockOutDto) {
+  async clockOut(userId: string, dto: ClockOutDto, isManagerOrOwner = false) {
     const openRes = await this.db.query<AttendanceRow>(
       `SELECT * FROM attendance
        WHERE user_id = $1 AND clock_out IS NULL
@@ -295,12 +473,26 @@ export class ShiftsService {
       throw new BadRequestException('Tidak ada sesi clock-in yang aktif');
     }
 
+    const verification = await this.verifyQrAndGps(dto, isManagerOrOwner);
+
     const res = await this.db.query<AttendanceRow>(
       `UPDATE attendance
-       SET clock_out = NOW(), note = COALESCE($1, note)
+       SET clock_out = NOW(),
+           note = COALESCE($1, note),
+           clock_out_lat = COALESCE($3, clock_out_lat),
+           clock_out_lng = COALESCE($4, clock_out_lng),
+           clock_out_distance_m = COALESCE($5, clock_out_distance_m),
+           qr_verified = qr_verified OR $6
        WHERE id = $2
        RETURNING *`,
-      [dto.note ?? null, open.id],
+      [
+        dto.note ?? null,
+        open.id,
+        verification.lat,
+        verification.lng,
+        verification.distanceMeters,
+        verification.qrVerified,
+      ],
     );
     const r = res.rows[0];
     return {
@@ -312,6 +504,8 @@ export class ShiftsService {
       lateMinutes: r.late_minutes,
       overtimeMinutes: r.overtime_minutes,
       note: r.note,
+      distanceMeters: r.clock_out_distance_m ?? null,
+      qrVerified: Boolean(r.qr_verified),
     };
   }
 

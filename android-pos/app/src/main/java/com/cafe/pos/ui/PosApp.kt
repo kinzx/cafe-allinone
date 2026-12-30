@@ -31,7 +31,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +58,6 @@ import com.cafe.pos.ui.screens.BaristaAttendanceScreen
 import com.cafe.pos.ui.screens.BaristaHomeScreen
 import com.cafe.pos.ui.screens.BaristaScheduleScreen
 import com.cafe.pos.ui.screens.LoginScreen
-import com.cafe.pos.ui.theme.HairlineBlack
 import com.cafe.pos.ui.theme.ObsidianBlack
 import com.cafe.pos.ui.theme.ZincMuted
 
@@ -74,7 +72,7 @@ fun PosApp(
     var realtimeTick by remember { mutableIntStateOf(0) }
 
     val ambientBackdrop = Brush.verticalGradient(
-        colors = listOf(Color(0xFFF4F4F6), Color(0xFFE7E7EC)),
+        colors = listOf(Color(0xFFF6F6F8), Color(0xFFE9E9EE)),
     )
 
     Crossfade(
@@ -127,143 +125,140 @@ fun PosApp(
             unselectedTextColor = ZincMuted,
         )
 
+        // True edge-to-edge Box so scrollable content flows seamlessly BEHIND floating glass bars
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(ambientBackdrop),
         ) {
-            Scaffold(
-                containerColor = Color.Transparent,
-                topBar = {
-                    // Floating rounded dark liquid-glass header
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, Color(0x28FFFFFF)),
-                            shadowElevation = 0.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(Color(0xF518181B), Color(0xF009090B)),
-                                        ),
-                                    )
-                                    .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "Cafe Barista · ${repository.sessionStore.userName ?: ""}",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                )
-                                IconButton(onClick = {
-                                    repository.sessionStore.clearAuth()
-                                    loggedIn = false
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Logout,
-                                        contentDescription = "Keluar",
-                                        tint = Color.White,
-                                    )
-                                }
-                            }
-                        }
-                    }
+            AnimatedContent(
+                targetState = currentTab,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                        slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { dir * it / 8 }) togetherWith
+                        (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                            slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -dir * it / 8 })
                 },
-                bottomBar = {
-                    // Floating rounded light liquid-glass bottom nav
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(28.dp),
-                            color = Color(0xF5FFFFFF),
-                            border = BorderStroke(1.dp, HairlineBlack),
-                            shadowElevation = 0.dp,
-                        ) {
-                            NavigationBar(
-                                containerColor = Color.Transparent,
-                                tonalElevation = 0.dp,
-                            ) {
-                                NavigationBarItem(
-                                    selected = currentTab == 0,
-                                    onClick = { currentTab = 0 },
-                                    colors = navColors,
-                                    icon = { Icon(Icons.Default.Home, contentDescription = "Beranda") },
-                                    label = { Text("Beranda", fontWeight = FontWeight.Medium) },
-                                )
-                                NavigationBarItem(
-                                    selected = currentTab == 1,
-                                    onClick = { currentTab = 1 },
-                                    colors = navColors,
-                                    icon = { Icon(Icons.Default.Fingerprint, contentDescription = "Absensi") },
-                                    label = { Text("Absensi", fontWeight = FontWeight.Medium) },
-                                )
-                                NavigationBarItem(
-                                    selected = currentTab == 2,
-                                    onClick = { currentTab = 2 },
-                                    colors = navColors,
-                                    icon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Jadwal") },
-                                    label = { Text("Jadwal", fontWeight = FontWeight.Medium) },
-                                )
-                                NavigationBarItem(
-                                    selected = currentTab == 3,
-                                    onClick = { currentTab = 3 },
-                                    colors = navColors,
-                                    icon = { Icon(Icons.Default.MenuBook, contentDescription = "Bar & SOP") },
-                                    label = { Text("Bar & SOP", fontWeight = FontWeight.Medium) },
-                                )
-                            }
-                        }
-                    }
-                },
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                label = "barista_tab_transition",
+            ) { tab ->
+                when (tab) {
+                    0 -> BaristaHomeScreen(
+                        repository = repository,
+                        refreshSignal = realtimeTick,
+                        onOpenAttendance = { currentTab = 1 },
+                        onOpenSchedule = { currentTab = 2 },
+                        onOpenSop = { currentTab = 3 },
+                    )
+                    1 -> BaristaAttendanceScreen(
+                        repository = repository,
+                        refreshSignal = realtimeTick,
+                    )
+                    2 -> BaristaScheduleScreen(repository = repository)
+                    3 -> BarSopScreen(repository = repository)
+                }
+            }
+
+            // Floating translucent dark liquid-glass top header (no opaque strip behind it)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, Color(0x2EFFFFFF)),
+                    shadowElevation = 0.dp,
                 ) {
-                    AnimatedContent(
-                        targetState = currentTab,
-                        transitionSpec = {
-                            val dir = if (targetState > initialState) 1 else -1
-                            (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { dir * it / 8 }) togetherWith
-                                (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                    slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -dir * it / 8 })
-                        },
-                        label = "barista_tab_transition",
-                    ) { tab ->
-                        when (tab) {
-                            0 -> BaristaHomeScreen(
-                                repository = repository,
-                                refreshSignal = realtimeTick,
-                                onOpenAttendance = { currentTab = 1 },
-                                onOpenSchedule = { currentTab = 2 },
-                                onOpenSop = { currentTab = 3 },
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xEB18181B), Color(0xE009090B)),
+                                ),
                             )
-                            1 -> BaristaAttendanceScreen(
-                                repository = repository,
-                                refreshSignal = realtimeTick,
+                            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Cafe Barista · ${repository.sessionStore.userName ?: ""}",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                        )
+                        IconButton(onClick = {
+                            repository.sessionStore.clearAuth()
+                            loggedIn = false
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Logout,
+                                contentDescription = "Keluar",
+                                tint = Color.White,
                             )
-                            2 -> BaristaScheduleScreen(repository = repository)
-                            3 -> BarSopScreen(repository = repository)
                         }
+                    }
+                }
+            }
+
+            // Floating translucent light liquid-glass bottom nav (no gray band behind it)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, Color(0x22000000)),
+                    shadowElevation = 0.dp,
+                ) {
+                    NavigationBar(
+                        modifier = Modifier.background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xE6FFFFFF), Color(0xD8F4F4F6)),
+                            ),
+                        ),
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                    ) {
+                        NavigationBarItem(
+                            selected = currentTab == 0,
+                            onClick = { currentTab = 0 },
+                            colors = navColors,
+                            icon = { Icon(Icons.Default.Home, contentDescription = "Beranda") },
+                            label = { Text("Beranda", fontWeight = FontWeight.Medium) },
+                        )
+                        NavigationBarItem(
+                            selected = currentTab == 1,
+                            onClick = { currentTab = 1 },
+                            colors = navColors,
+                            icon = { Icon(Icons.Default.Fingerprint, contentDescription = "Absensi") },
+                            label = { Text("Absensi", fontWeight = FontWeight.Medium) },
+                        )
+                        NavigationBarItem(
+                            selected = currentTab == 2,
+                            onClick = { currentTab = 2 },
+                            colors = navColors,
+                            icon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Jadwal") },
+                            label = { Text("Jadwal", fontWeight = FontWeight.Medium) },
+                        )
+                        NavigationBarItem(
+                            selected = currentTab == 3,
+                            onClick = { currentTab = 3 },
+                            colors = navColors,
+                            icon = { Icon(Icons.Default.MenuBook, contentDescription = "Bar & SOP") },
+                            label = { Text("Bar & SOP", fontWeight = FontWeight.Medium) },
+                        )
                     }
                 }
             }

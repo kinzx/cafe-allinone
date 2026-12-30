@@ -337,6 +337,43 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ userId }),
     }),
+  getAttendanceQrConfig: () =>
+    apiRequest<{
+      cafeLat: number | null;
+      cafeLng: number | null;
+      radiusMeters: number;
+      qrToken: string;
+      requireQrGps: boolean;
+      updatedAt: string;
+    }>('/attendance/qr-config'),
+  updateAttendanceQrConfig: (payload: {
+    cafeLat?: number | null;
+    cafeLng?: number | null;
+    radiusMeters?: number;
+    requireQrGps?: boolean;
+  }) =>
+    apiRequest<{
+      cafeLat: number | null;
+      cafeLng: number | null;
+      radiusMeters: number;
+      qrToken: string;
+      requireQrGps: boolean;
+      updatedAt: string;
+    }>('/attendance/qr-config', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  regenerateAttendanceQrToken: () =>
+    apiRequest<{
+      cafeLat: number | null;
+      cafeLng: number | null;
+      radiusMeters: number;
+      qrToken: string;
+      requireQrGps: boolean;
+      updatedAt: string;
+    }>('/attendance/qr-config/regenerate', {
+      method: 'POST',
+    }),
   getAttendance: (month?: string) =>
     apiRequest<AttendanceRecord[]>(
       month

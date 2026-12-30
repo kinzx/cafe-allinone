@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatTime } from '../lib/format';
+import { AttendanceQrConfigCard } from './AttendanceQrConfigCard';
 import {
   AttendanceRecord,
   MonthlyShiftSummary,
@@ -749,6 +750,8 @@ export function ShiftsAttendanceView({
           ))
         )}
       </div>
+
+      {canManage && <AttendanceQrConfigCard />}
     </div>
   );
 }
