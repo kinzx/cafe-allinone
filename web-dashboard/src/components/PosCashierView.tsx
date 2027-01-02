@@ -656,7 +656,7 @@ export function PosCashierView({
                   className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-white/70 active:bg-black/[0.04] transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-lg bg-zinc-200/80 border border-black/[0.08] overflow-hidden flex items-center justify-center shrink-0 text-zinc-700 relative">
+                    <div className="w-11 h-11 rounded-lg bg-black/[0.04] border border-black/[0.08] overflow-hidden flex items-center justify-center shrink-0 text-zinc-800 relative">
                       {menu.imageUrl ? (
                         <img
                           src={menu.imageUrl}
