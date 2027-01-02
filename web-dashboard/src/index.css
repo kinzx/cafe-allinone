@@ -5,6 +5,7 @@
 @layer base {
   html {
     color-scheme: light;
+    overflow-x: clip;
   }
 
   html.dark {
@@ -12,6 +13,8 @@
   }
 
   body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
     color: #09090b;
     background-color: #efefef;
     background-image:

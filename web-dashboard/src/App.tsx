@@ -212,6 +212,25 @@ export default function App() {
     };
   }, [user]);
 
+  // Expose back-button hook for Android WebView wrapper
+  useEffect(() => {
+    const w = window as unknown as { __cafeHandleBack?: () => boolean };
+    w.__cafeHandleBack = () => {
+      if (activeReceipt) {
+        setActiveReceipt(null);
+        return true;
+      }
+      if (sidebarOpen && window.innerWidth < 768) {
+        setSidebarOpen(false);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete w.__cafeHandleBack;
+    };
+  }, [activeReceipt, sidebarOpen]);
+
   const handleLogout = () => {
     setStoredToken(null);
     setUser(null);
@@ -329,6 +348,9 @@ export default function App() {
       show: true,
     },
   ];
+
+  const activeNavLabel =
+    navItems.find((item) => item.key === activeTab)?.label ?? 'Cafe All-in-One';
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
@@ -504,43 +526,50 @@ export default function App() {
       </aside>
 
       {/* Main Content — Full fluid width with clean padding */}
-      <main className="flex-1 min-w-0 p-4 md:p-5 lg:p-6 w-full transition-all duration-200">
-        {!sidebarOpen && (
-          <div className="mb-3 flex items-center gap-2 md:hidden animate-fade-in">
+      <main className="flex-1 min-w-0 px-3 pt-2 pb-6 sm:p-4 md:p-5 lg:p-6 w-full transition-all duration-200">
+        {/* Sticky Floating Mobile Header */}
+        <header className="sticky top-2 z-20 mb-3 flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl liquid-glass md:hidden animate-fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               title="Buka Menu Sidebar"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 active:scale-[0.98] transition-all duration-150"
+              aria-label="Buka Menu Sidebar"
+              className="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 active:scale-[0.97] transition-all duration-150 shrink-0"
             >
               <PanelLeftOpen className="w-4 h-4" />
-              Menu
+              <span>Menu</span>
               {liveBadgeCount > 0 && (
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-zinc-950 text-[10px] font-bold flex items-center justify-center">
                   {liveBadgeCount}
                 </span>
               )}
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className={`p-2 rounded-2xl liquid-pill hover:bg-white active:scale-[0.98] transition-all duration-150 ${
-                isDark ? 'text-zinc-100' : 'text-zinc-950'
-              }`}
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4" strokeWidth={2} />
-              ) : (
-                <Moon className="w-4 h-4" strokeWidth={2} />
-              )}
-            </button>
-            <span className="text-xs text-zinc-500 capitalize">
-              {user.name} · {user.role}
-            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-zinc-950 leading-tight truncate">
+                {activeNavLabel}
+              </p>
+              <p className="text-[10px] text-zinc-500 capitalize truncate">
+                {user.name} · {user.role}
+              </p>
+            </div>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            className={`p-2 rounded-xl liquid-pill hover:bg-white active:scale-[0.97] transition-all duration-150 shrink-0 ${
+              isDark ? 'text-zinc-100' : 'text-zinc-950'
+            }`}
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4" strokeWidth={2} />
+            ) : (
+              <Moon className="w-4 h-4" strokeWidth={2} />
+            )}
+          </button>
+        </header>
         <div key={activeTab} className="anim-fade-up">
           {activeTab === 'pos' && canUsePos && (
             <PosCashierView

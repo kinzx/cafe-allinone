@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CafeDashboard" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#EFEFEF</item>
+        <item name="android:navigationBarColor">#EFEFEF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -296,7 +296,7 @@ export function StockRecipesView({ role }: StockRecipesViewProps) {
 
       {/* Ingredients Table */}
       <div className="liquid-glass rounded-3xl overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-black/[0.04] text-zinc-600 text-xs uppercase">
             <tr>
               <th className="px-4 py-3">Bahan Baku</th>

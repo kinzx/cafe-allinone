@@ -60,7 +60,7 @@ export function AuditLogsView() {
         </div>
       ) : (
         <div className="liquid-glass rounded-3xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[600px] text-left text-xs">
             <thead className="bg-black/[0.04] text-zinc-600 uppercase">
               <tr>
                 <th className="px-4 py-3">Waktu</th>

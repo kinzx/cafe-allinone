@@ -169,7 +169,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
       </form>
 
       <div className="liquid-glass rounded-3xl overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[580px] text-left text-sm">
           <thead className="bg-black/[0.04] text-zinc-600 text-xs uppercase">
             <tr>
               <th className="px-4 py-3">Nama</th>

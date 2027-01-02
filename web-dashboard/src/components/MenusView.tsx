@@ -543,7 +543,7 @@ export function MenusView({ role }: MenusViewProps) {
 
       {/* Menu Table */}
       <div className="liquid-glass rounded-3xl overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[600px] text-left text-sm">
           <thead className="bg-black/[0.04] text-zinc-600 text-xs uppercase">
             <tr>
               <th className="px-4 py-3">Menu</th>
@@ -913,7 +913,7 @@ export function MenusView({ role }: MenusViewProps) {
                 </div>
 
                 <div className="max-h-72 overflow-auto rounded-2xl border border-black/10">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[540px] text-left text-xs">
                     <thead className="sticky top-0 bg-zinc-100 text-zinc-600 uppercase text-[10px]">
                       <tr>
                         <th className="px-3 py-2">#</th>

@@ -42,9 +42,26 @@ export function applyTheme(mode: ThemeMode): void {
     return;
   }
   const root = document.documentElement;
-  root.classList.toggle('dark', mode === 'dark');
+  const isDark = mode === 'dark';
+  root.classList.toggle('dark', isDark);
   root.setAttribute('data-theme', mode);
   root.style.colorScheme = mode;
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', isDark ? '#09090b' : '#efefef');
+  }
+
+  try {
+    const bridge = (
+      window as unknown as {
+        CafeAndroid?: { setDarkMode?: (dark: boolean) => void };
+      }
+    ).CafeAndroid;
+    bridge?.setDarkMode?.(isDark);
+  } catch {
+    // ignore outside Android WebView
+  }
 }
 
 function persistTheme(mode: ThemeMode): void {
