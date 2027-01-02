@@ -6,12 +6,19 @@ import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
   let authService: AuthService;
-  let usersService: jest.Mocked<Pick<UsersService, 'findByPhoneWithPin'>>;
+  let usersService: jest.Mocked<
+    Pick<
+      UsersService,
+      'findByPhoneWithPin' | 'countUsers' | 'createInitialOwner'
+    >
+  >;
   let jwtService: jest.Mocked<Pick<JwtService, 'signAsync'>>;
 
   beforeEach(() => {
     usersService = {
       findByPhoneWithPin: jest.fn(),
+      countUsers: jest.fn(),
+      createInitialOwner: jest.fn(),
     };
     jwtService = {
       signAsync: jest.fn().mockResolvedValue('mock-jwt-token'),
@@ -20,6 +27,46 @@ describe('AuthService', () => {
       usersService as unknown as UsersService,
       jwtService as unknown as JwtService,
     );
+  });
+
+  it('reports needsSetup true when no users exist', async () => {
+    usersService.countUsers.mockResolvedValue(0);
+    await expect(authService.getSetupStatus()).resolves.toEqual({
+      needsSetup: true,
+    });
+  });
+
+  it('reports needsSetup false when users already exist', async () => {
+    usersService.countUsers.mockResolvedValue(1);
+    await expect(authService.getSetupStatus()).resolves.toEqual({
+      needsSetup: false,
+    });
+  });
+
+  it('creates initial owner and returns token on first-run setup', async () => {
+    usersService.createInitialOwner.mockResolvedValue({
+      id: 'owner-1',
+      name: 'Owner Cafe',
+      role: 'owner',
+      phone: '081234567890',
+      email: null,
+      active: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const result = await authService.setupOwner({
+      name: 'Owner Cafe',
+      phone: '081234567890',
+      pin: '654321',
+    });
+
+    expect(result.token).toBe('mock-jwt-token');
+    expect(result.user.role).toBe('owner');
+    expect(jwtService.signAsync).toHaveBeenCalledWith({
+      sub: 'owner-1',
+      role: 'owner',
+    });
   });
 
   it('returns token and user when phone and PIN are valid', async () => {

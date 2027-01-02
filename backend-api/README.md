@@ -13,7 +13,8 @@ REST + WebSocket API untuk Cafe All-in-One.
 cp .env.example .env
 npm install
 npm run migrate
-npm run seed
+# (Opsional) isi data demo contoh:
+# npm run seed
 npm run start:dev
 ```
 

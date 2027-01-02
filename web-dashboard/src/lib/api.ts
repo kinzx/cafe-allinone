@@ -114,6 +114,13 @@ async function apiRequest<T>(
 
 export const api = {
   // Auth
+  getSetupStatus: () =>
+    apiRequest<{ needsSetup: boolean }>('/auth/setup-status'),
+  setupOwner: (payload: { name: string; phone: string; pin: string }) =>
+    apiRequest<LoginResponse>('/auth/setup-owner', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   login: (phone: string, pin: string) =>
     apiRequest<LoginResponse>('/auth/login', {
       method: 'POST',
@@ -223,6 +230,27 @@ export const api = {
   ) =>
     apiRequest<MenuItem>(`/menus/${id}`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  importMenus: (payload: {
+    mode: 'upsert' | 'skip';
+    rows: {
+      name: string;
+      category?: string;
+      price: number;
+      active?: boolean;
+      description?: string;
+      imageUrl?: string;
+    }[];
+  }) =>
+    apiRequest<{
+      created: number;
+      updated: number;
+      skipped: number;
+      categoriesCreated: number;
+      totalProcessed: number;
+    }>('/menus/import', {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
 

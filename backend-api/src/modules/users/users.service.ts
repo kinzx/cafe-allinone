@@ -68,6 +68,40 @@ export class UsersService {
     return result.rows[0] ?? null;
   }
 
+  async countUsers(): Promise<number> {
+    const result = await this.db.query<{ count: string }>(
+      'SELECT COUNT(*)::text AS count FROM users',
+    );
+    return Number(result.rows[0]?.count ?? 0);
+  }
+
+  async createInitialOwner(dto: {
+    name: string;
+    phone: string;
+    email?: string;
+    pin: string;
+  }): Promise<UserEntity> {
+    const pinHash = await bcrypt.hash(dto.pin, 10);
+    return this.db.withTransaction(async (client) => {
+      await client.query('LOCK TABLE users IN EXCLUSIVE MODE');
+      const countResult = await client.query<{ count: string }>(
+        'SELECT COUNT(*)::text AS count FROM users',
+      );
+      if (Number(countResult.rows[0]?.count ?? 0) > 0) {
+        throw new ConflictException(
+          'Setup awal sudah selesai karena akun pengguna sudah ada',
+        );
+      }
+      const inserted = await client.query<UserRow>(
+        `INSERT INTO users (name, role, phone, email, pin_hash, active)
+         VALUES ($1, 'owner', $2, $3, $4, TRUE)
+         RETURNING ${USER_SELECT_COLUMNS}`,
+        [dto.name.trim(), dto.phone.trim(), dto.email?.trim() || null, pinHash],
+      );
+      return this.mapRow(inserted.rows[0]);
+    });
+  }
+
   async create(dto: CreateUserDto): Promise<UserEntity> {
     const pinHash = await bcrypt.hash(dto.pin, 10);
     try {

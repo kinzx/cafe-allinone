@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CreateMenuDto } from './dto/create-menu.dto';
+import { ImportMenusDto } from './dto/import-menus.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 import { MenusService } from './menus.service';
 
@@ -31,6 +32,12 @@ export class MenusController {
   @Roles('owner', 'manager')
   createCategory(@Body() dto: CreateCategoryDto) {
     return this.menusService.createCategory(dto);
+  }
+
+  @Post('import')
+  @Roles('owner', 'manager')
+  importMenus(@Body() dto: ImportMenusDto) {
+    return this.menusService.importMenus(dto);
   }
 
   @Get()

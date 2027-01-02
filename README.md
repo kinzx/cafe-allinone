@@ -184,7 +184,8 @@ cd ../backend-api
 cp .env.example .env
 npm install
 npm run migrate
-npm run seed
+# (Opsional) jika ingin mengisi data demo contoh:
+# npm run seed
 npm run start:dev
 ```
 

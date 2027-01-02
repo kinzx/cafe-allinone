@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
+import { SetupOwnerDto } from './dto/setup-owner.dto';
 import { JwtPayload } from './jwt.strategy';
 
 @Injectable()
@@ -11,6 +12,28 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
   ) {}
+
+  async getSetupStatus(): Promise<{ needsSetup: boolean }> {
+    const count = await this.usersService.countUsers();
+    return { needsSetup: count === 0 };
+  }
+
+  async setupOwner(dto: SetupOwnerDto) {
+    const owner = await this.usersService.createInitialOwner(dto);
+    const payload: JwtPayload = { sub: owner.id, role: owner.role };
+    const token = await this.jwtService.signAsync(payload);
+
+    return {
+      token,
+      user: {
+        id: owner.id,
+        name: owner.name,
+        role: owner.role,
+        phone: owner.phone,
+        active: owner.active,
+      },
+    };
+  }
 
   async login(dto: LoginDto) {
     const user = await this.usersService.findByPhoneWithPin(dto.phone);
