@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   Briefcase,
   Download,
   ExternalLink,
   Loader2,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
 import { api, getCustomerWebUrl } from '../lib/api';
+import {
+  generateQrCardDataUrl,
+  QR_CARD_META,
+  QrCardLayout,
+} from '../lib/qrCardCanvas';
 import { CafeTable, TableStatus, UserRole } from '../lib/types';
 import { LiquidSelect } from './LiquidGlassPickers';
 
@@ -42,7 +47,9 @@ export function TablesQrView({ role }: TablesQrViewProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeQrTable, setActiveQrTable] = useState<CafeTable | null>(null);
+  const [qrCardLayout, setQrCardLayout] = useState<QrCardLayout>('landscape');
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
+  const [qrRendering, setQrRendering] = useState(false);
   const [showRawLink, setShowRawLink] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
 
@@ -72,16 +79,29 @@ export function TablesQrView({ role }: TablesQrViewProps) {
   }, [loadTables]);
 
   useEffect(() => {
+    let cancelled = false;
     setShowRawLink(false);
     if (!activeQrTable?.qrToken) {
       setQrImageUrl(null);
+      setQrRendering(false);
       return;
     }
     const url = `${getCustomerWebUrl()}/m/${activeQrTable.qrToken}`;
-    QRCode.toDataURL(url, { width: 280, margin: 2 })
-      .then(setQrImageUrl)
-      .catch(() => setQrImageUrl(null));
-  }, [activeQrTable]);
+    setQrRendering(true);
+    generateQrCardDataUrl(activeQrTable, url, qrCardLayout)
+      .then((dataUrl) => {
+        if (!cancelled) setQrImageUrl(dataUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setQrImageUrl(null);
+      })
+      .finally(() => {
+        if (!cancelled) setQrRendering(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeQrTable, qrCardLayout]);
 
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -374,12 +394,20 @@ export function TablesQrView({ role }: TablesQrViewProps) {
       {/* QR Modal */}
       {activeQrTable && (
         <div
-          className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 !m-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveQrTable(null);
           }}
         >
-          <div className="w-full max-w-sm liquid-glass rounded-[2rem] p-6 space-y-4 text-center relative animate-modal-in">
+          <div
+            className={`w-full my-auto liquid-glass rounded-[2rem] p-5 sm:p-6 space-y-4 text-center relative animate-modal-in ${
+              qrCardLayout === 'landscape'
+                ? 'max-w-2xl'
+                : qrCardLayout === 'portrait'
+                  ? 'max-w-md'
+                  : 'max-w-sm'
+            }`}
+          >
             <button
               type="button"
               onClick={() => setActiveQrTable(null)}
@@ -389,9 +417,9 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               <X className="w-5 h-5" />
             </button>
 
-            <div>
+            <div className="px-6">
               <h3 className="font-bold text-lg text-zinc-950">
-                QR Meja {activeQrTable.number}
+                Kartu QR Meja {activeQrTable.number}
               </h3>
               <p className="text-xs text-zinc-500">
                 {activeQrTable.area || 'Indoor'} · {activeQrTable.capacity}{' '}
@@ -400,13 +428,61 @@ export function TablesQrView({ role }: TablesQrViewProps) {
               </p>
             </div>
 
-            {qrImageUrl && (
-              <img
-                src={qrImageUrl}
-                alt={`QR Meja ${activeQrTable.number}`}
-                className="w-56 h-56 mx-auto rounded-2xl bg-white border border-black/10 p-2 shadow-sm"
-              />
-            )}
+            {/* Layout Selector */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {(['landscape', 'portrait', 'plain'] as QrCardLayout[]).map(
+                (layoutKey) => {
+                  const meta = QR_CARD_META[layoutKey];
+                  const active = qrCardLayout === layoutKey;
+                  return (
+                    <button
+                      key={layoutKey}
+                      type="button"
+                      onClick={() => setQrCardLayout(layoutKey)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                        active
+                          ? 'liquid-glass-dark text-white'
+                          : 'liquid-pill text-zinc-700 hover:bg-white'
+                      }`}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                },
+              )}
+            </div>
+
+            {/* Live Card Preview & Print Target */}
+            <div className="space-y-1.5">
+              <div
+                id="qr-card-print-area"
+                className={`mx-auto rounded-2xl overflow-hidden flex items-center justify-center ${
+                  qrCardLayout === 'landscape'
+                    ? 'w-full aspect-[1200/680]'
+                    : qrCardLayout === 'portrait'
+                      ? 'w-full max-w-[290px] aspect-[720/1120]'
+                      : 'w-56 h-56'
+                }`}
+              >
+                {qrRendering && !qrImageUrl ? (
+                  <div className="flex items-center justify-center gap-2 text-xs text-zinc-500 py-10">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Menyiapkan desain...
+                  </div>
+                ) : qrImageUrl ? (
+                  <img
+                    src={qrImageUrl}
+                    alt={`Kartu QR Meja ${activeQrTable.number} (${QR_CARD_META[qrCardLayout].label})`}
+                    className={`w-full h-full object-contain rounded-xl shadow-md border border-black/10 transition-opacity ${
+                      qrRendering ? 'opacity-60' : 'opacity-100'
+                    }`}
+                  />
+                ) : null}
+              </div>
+              <p className="text-[11px] text-zinc-500">
+                {QR_CARD_META[qrCardLayout].printHint} · Resolusi tinggi 2× PNG
+              </p>
+            </div>
 
             {activeQrTable.qrToken && (
               <div className="space-y-1.5">
@@ -426,16 +502,30 @@ export function TablesQrView({ role }: TablesQrViewProps) {
             )}
 
             <div className="flex flex-col gap-2">
-              {qrImageUrl && (
-                <a
-                  href={qrImageUrl}
-                  download={`qr-meja-${activeQrTable.number}.png`}
-                  className="w-full py-2.5 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Unduh PNG untuk Cetak
-                </a>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {qrImageUrl && (
+                  <a
+                    href={qrImageUrl}
+                    download={`qr-meja-${activeQrTable.number}-${QR_CARD_META[qrCardLayout].suffix}.png`}
+                    className="w-full py-2.5 px-3 rounded-xl liquid-glass-dark text-white text-xs font-semibold hover:bg-zinc-800 flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Unduh{' '}
+                    {qrCardLayout === 'plain' ? 'QR (PNG)' : 'Kartu QR (PNG)'}
+                  </a>
+                )}
+
+                {qrImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="w-full py-2.5 px-3 rounded-xl liquid-pill text-zinc-950 text-xs font-semibold hover:bg-white flex items-center justify-center gap-1.5"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Cetak Kartu
+                  </button>
+                )}
+              </div>
 
               {activeQrTable.qrToken && (
                 <a

@@ -536,4 +536,30 @@ html.dark #thermal-receipt * {
     color: #000000 !important;
     padding: 12mm !important;
   }
+  #qr-card-print-area,
+  #qr-card-print-area * {
+    visibility: visible;
+  }
+  #qr-card-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff !important;
+    padding: 8mm !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  #qr-card-print-area img {
+    max-width: 100% !important;
+    max-height: 260mm !important;
+    width: auto !important;
+    height: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
 }
